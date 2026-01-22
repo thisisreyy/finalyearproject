@@ -54,8 +54,11 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   useEffect(() => {
     if (gameState.gameOver) return;
 
+    const playerGoesFirst = settings.playerGoesFirst ?? true;
+    const aiPlayer = playerGoesFirst ? 2 : 1;
+
     const isAITurn =
-      (settings.gameMode === 'pva' && gameState.currentPlayer === 2) ||
+      (settings.gameMode === 'pva' && gameState.currentPlayer === aiPlayer) ||
       (settings.gameMode === 'ava');
 
     if (isAITurn) {
@@ -75,10 +78,20 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
         return () => clearTimeout(timeoutId);
       }
     }
-  }, [gameState, settings.gameMode, settings.aiDifficulty, settings.ai1Difficulty, settings.ai2Difficulty]);
+  }, [gameState, settings.gameMode, settings.aiDifficulty, settings.ai1Difficulty, settings.ai2Difficulty, settings.playerGoesFirst]);
+
+  const isAITurnNow = useCallback(() => {
+    if (settings.gameMode === 'ava') return true;
+    if (settings.gameMode === 'pva') {
+      const playerGoesFirst = settings.playerGoesFirst ?? true;
+      const aiPlayer = playerGoesFirst ? 2 : 1;
+      return gameState.currentPlayer === aiPlayer;
+    }
+    return false;
+  }, [settings.gameMode, settings.playerGoesFirst, gameState.currentPlayer]);
 
   const handleLineClick = (line: Line) => {
-    if (gameState.lines.has(lineToString(line)) || gameState.gameOver) {
+    if (gameState.lines.has(lineToString(line)) || gameState.gameOver || isAITurnNow()) {
       return;
     }
 
@@ -87,19 +100,19 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   };
 
   const handleDotMouseDown = (point: Point) => {
-    if (gameState.gameOver) return;
+    if (gameState.gameOver || isAITurnNow()) return;
     setDragStart(point);
     setDragEnd(point);
   };
 
   const handleDotMouseEnter = (point: Point) => {
-    if (dragStart) {
+    if (dragStart && !isAITurnNow()) {
       setDragEnd(point);
     }
   };
 
   const handleMouseUp = () => {
-    if (dragStart && dragEnd && !gameState.gameOver) {
+    if (dragStart && dragEnd && !gameState.gameOver && !isAITurnNow()) {
       const line = createLineFromPoints(dragStart, dragEnd);
       if (line && isValidLine(line)) {
         handleLineClick(line);

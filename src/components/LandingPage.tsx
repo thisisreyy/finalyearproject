@@ -16,18 +16,36 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [gridSize, setGridSize] = useState(5);
   const [player1Name, setPlayer1Name] = useState('Player 1');
   const [player2Name, setPlayer2Name] = useState('Player 2');
+  const [playerGoesFirst, setPlayerGoesFirst] = useState(true);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
   const handleStartGame = () => {
+    let p1Name = player1Name;
+    let p2Name = player2Name;
+
+    if (gameMode === 'ava') {
+      p1Name = 'AI 1';
+      p2Name = 'AI 2';
+    } else if (gameMode === 'pva') {
+      if (playerGoesFirst) {
+        p1Name = player1Name;
+        p2Name = 'AI';
+      } else {
+        p1Name = 'AI';
+        p2Name = player1Name;
+      }
+    }
+
     const settings: GameSettings = {
       gameMode,
       aiDifficulty: gameMode === 'pva' ? aiDifficulty : undefined,
       ai1Difficulty: gameMode === 'ava' ? ai1Difficulty : undefined,
       ai2Difficulty: gameMode === 'ava' ? ai2Difficulty : undefined,
       gridSize,
-      player1Name: gameMode === 'ava' ? 'AI 1' : player1Name,
-      player2Name: gameMode === 'pvp' ? player2Name : 'AI 2',
+      player1Name: p1Name,
+      player2Name: p2Name,
+      playerGoesFirst: gameMode === 'pva' ? playerGoesFirst : undefined,
     };
     onStartGame(settings);
   };
@@ -240,14 +258,27 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
                   />
                 </div>
                 {gameMode === 'pva' && (
-                  <div className="flex flex-col items-center min-w-[120px]">
-                    <label className="block text-pink-300 text-[8px] mb-1 pixel-text">Difficulty</label>
-                    <CustomSelect
-                      options={difficultyOptions}
-                      value={aiDifficulty}
-                      onChange={(value) => setAIDifficulty(value as AIDifficulty)}
-                    />
-                  </div>
+                  <>
+                    <div className="flex flex-col items-center min-w-[120px]">
+                      <label className="block text-pink-300 text-[8px] mb-1 pixel-text">Difficulty</label>
+                      <CustomSelect
+                        options={difficultyOptions}
+                        value={aiDifficulty}
+                        onChange={(value) => setAIDifficulty(value as AIDifficulty)}
+                      />
+                    </div>
+                    <div className="flex flex-col items-center min-w-[120px]">
+                      <label className="block text-yellow-300 text-[8px] mb-1 pixel-text">First Move</label>
+                      <CustomSelect
+                        options={[
+                          { value: true, label: 'You' },
+                          { value: false, label: 'AI' },
+                        ]}
+                        value={playerGoesFirst}
+                        onChange={(value) => setPlayerGoesFirst(Boolean(value))}
+                      />
+                    </div>
+                  </>
                 )}
                 {gameMode === 'ava' && (
                   <>

@@ -13,6 +13,7 @@ export interface GameSettings {
   gridSize: number;
   player1Name: string;
   player2Name: string;
+  playerGoesFirst?: boolean;
 }
 
 function App() {

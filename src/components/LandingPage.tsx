@@ -20,18 +20,14 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [showSettings, setShowSettings] = useState(false);
 
   const handleStartGame = () => {
-    const getDifficultyLabel = (d: AIDifficulty) => {
-      return d.charAt(0).toUpperCase() + d.slice(1);
-    };
-
     const settings: GameSettings = {
       gameMode,
       aiDifficulty: gameMode === 'pva' ? aiDifficulty : undefined,
       ai1Difficulty: gameMode === 'ava' ? ai1Difficulty : undefined,
       ai2Difficulty: gameMode === 'ava' ? ai2Difficulty : undefined,
       gridSize,
-      player1Name: gameMode === 'ava' ? `AI (${getDifficultyLabel(ai1Difficulty)})` : player1Name,
-      player2Name: gameMode === 'pvp' ? player2Name : gameMode === 'pva' ? 'AI' : `AI (${getDifficultyLabel(ai2Difficulty)})`,
+      player1Name: gameMode === 'ava' ? 'AI 1' : player1Name,
+      player2Name: gameMode === 'pvp' ? player2Name : 'AI 2',
     };
     onStartGame(settings);
   };

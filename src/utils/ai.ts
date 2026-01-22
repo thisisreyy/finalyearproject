@@ -527,16 +527,33 @@ const hardAI = (state: GameState): Line | null => {
 };
 
 export const getAIMove = (state: GameState, difficulty: AIDifficulty): Line | null => {
+  let move: Line | null = null;
+
   switch (difficulty) {
     case 'easy':
-      return easyAI(state);
+      move = easyAI(state);
+      break;
     case 'medium':
-      return mediumAI(state);
+      move = mediumAI(state);
+      break;
     case 'hard':
-      return hardAI(state);
+      move = hardAI(state);
+      break;
     case 'extreme':
-      return hardAI(state);
+      move = hardAI(state);
+      break;
     default:
-      return null;
+      move = null;
   }
+
+  if (move) {
+    return move;
+  }
+
+  const fallbackMoves = getAllAvailableLines(state);
+  if (fallbackMoves.length === 0) {
+    return null;
+  }
+
+  return randomChoice(fallbackMoves);
 };

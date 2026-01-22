@@ -297,13 +297,16 @@ const mediumAI = (state: GameState): Line | null => {
   return bestMove;
 };
 
-const forcedRun = (state: GameState, _player: number): { state: GameState; boxesCaptured: number } => {
+const forcedRun = (state: GameState): { state: GameState; boxesCaptured: number } => {
   let currentState = state;
   let totalCaptured = 0;
   const maxIterations = 200;
   let iterations = 0;
+  const capturingPlayer = state.currentPlayer;
 
   while (iterations < maxIterations) {
+    if (currentState.currentPlayer !== capturingPlayer) break;
+
     const legal = getAllAvailableLines(currentState);
     if (legal.length === 0) break;
 
@@ -327,8 +330,8 @@ const forcedRun = (state: GameState, _player: number): { state: GameState; boxes
 
 const scoreRunValueAfter = (state: GameState, move: Line): number => {
   const s1 = makeMove(state, move);
-  const { state: s2, boxesCaptured: gained } = forcedRun(s1, s1.currentPlayer);
-  const { boxesCaptured: oppGained } = forcedRun(s2, s2.currentPlayer);
+  const { state: s2, boxesCaptured: gained } = forcedRun(s1);
+  const { boxesCaptured: oppGained } = forcedRun(s2);
   return gained - oppGained;
 };
 
@@ -382,7 +385,7 @@ const topKByLeastDamage = (state: GameState, moves: Line[], k: number): Line[] =
   const scored = moves.map(move => {
     const thirdSidesCreated = countThirdSidesAfter(state, move);
     const nextState = makeMove(state, move);
-    const { boxesCaptured: oppCapture } = forcedRun(nextState, nextState.currentPlayer);
+    const { boxesCaptured: oppCapture } = forcedRun(nextState);
     return {
       move,
       damage: thirdSidesCreated * 100 + oppCapture
@@ -394,48 +397,57 @@ const topKByLeastDamage = (state: GameState, moves: Line[], k: number): Line[] =
 
 const evaluateForcedMinimax = (
   state: GameState,
-  playerToMove: number,
   depth: number,
   originalPlayer: number
 ): number => {
-  if (depth === 0 || state.gameOver) {
-    const myScore = originalPlayer === 1 ? state.player1Score : state.player2Score;
-    const oppScore = originalPlayer === 1 ? state.player2Score : state.player1Score;
+  const getScore = (s: GameState): number => {
+    const myScore = originalPlayer === 1 ? s.player1Score : s.player2Score;
+    const oppScore = originalPlayer === 1 ? s.player2Score : s.player1Score;
     return myScore - oppScore;
+  };
+
+  if (depth === 0 || state.gameOver) {
+    return getScore(state);
   }
 
   const legal = getAllAvailableLines(state);
   if (legal.length === 0) {
-    const myScore = originalPlayer === 1 ? state.player1Score : state.player2Score;
-    const oppScore = originalPlayer === 1 ? state.player2Score : state.player1Score;
-    return myScore - oppScore;
+    return getScore(state);
   }
 
-  const scoring = legal.filter(m => getBoxesCompletedByMove(state, m) > 0);
+  let currentState = state;
+  const scoring = legal.filter(m => getBoxesCompletedByMove(currentState, m) > 0);
   if (scoring.length > 0) {
-    const { state: s2, boxesCaptured: gained } = forcedRun(state, playerToMove);
-    const scoreDiff = originalPlayer === playerToMove ? gained : -gained;
-    const otherPlayer = playerToMove === 1 ? 2 : 1;
-    return scoreDiff + evaluateForcedMinimax(s2, otherPlayer, depth - 1, originalPlayer);
+    const { state: afterRun } = forcedRun(currentState);
+    currentState = afterRun;
   }
 
-  const safe = getSafeMoves(state);
+  if (currentState.gameOver) {
+    return getScore(currentState);
+  }
+
+  const remainingLegal = getAllAvailableLines(currentState);
+  if (remainingLegal.length === 0) {
+    return getScore(currentState);
+  }
+
+  const currentPlayer = currentState.currentPlayer;
+  const isMaximizing = currentPlayer === originalPlayer;
+
+  const safe = getSafeMoves(currentState);
   let candidates: Line[];
   if (safe.length > 0) {
-    candidates = topKByHeuristic(state, safe, 6);
+    candidates = topKByHeuristic(currentState, safe, 6);
   } else {
-    candidates = topKByLeastDamage(state, legal, 6);
+    candidates = topKByLeastDamage(currentState, remainingLegal, 6);
   }
 
-  const isMaximizing = playerToMove === originalPlayer;
   let best = isMaximizing ? -Infinity : Infinity;
 
   for (const m of candidates) {
-    const s1 = makeMove(state, m);
-    const otherPlayer = playerToMove === 1 ? 2 : 1;
-    const { state: s2, boxesCaptured: oppGain } = forcedRun(s1, otherPlayer);
-    const oppScoreDiff = originalPlayer === otherPlayer ? oppGain : -oppGain;
-    const val = oppScoreDiff + evaluateForcedMinimax(s2, playerToMove, depth - 1, originalPlayer);
+    const s1 = makeMove(currentState, m);
+    const { state: s2 } = forcedRun(s1);
+    const val = evaluateForcedMinimax(s2, depth - 1, originalPlayer);
 
     if (isMaximizing) {
       best = Math.max(best, val);
@@ -485,12 +497,11 @@ const hardAI = (state: GameState): Line | null => {
 
   let bestMove = legal[0];
   let bestVal = -Infinity;
-  const other = me === 1 ? 2 : 1;
 
   for (const m of legal) {
     const s1 = makeMove(state, m);
-    const { state: s2, boxesCaptured: oppGain } = forcedRun(s1, other);
-    const val = -oppGain + evaluateForcedMinimax(s2, me, 6, me);
+    const { state: s2 } = forcedRun(s1);
+    const val = evaluateForcedMinimax(s2, 6, me);
 
     if (val > bestVal) {
       bestVal = val;

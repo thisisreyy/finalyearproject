@@ -335,6 +335,19 @@ const scoreRunValueAfter = (state: GameState, move: Line): number => {
   return gained - oppGained;
 };
 
+const estimateOpponentCapture = (state: GameState, move: Line): number => {
+  const s1 = makeMove(state, move);
+  const { state: s2 } = forcedRun(s1);
+  if (s2.gameOver) {
+    return 0;
+  }
+  const { boxesCaptured: oppGained } = forcedRun(s2);
+  if (oppGained === 0) {
+    return 0;
+  }
+  return oppGained + simulateGreedyCapture(s2);
+};
+
 const hardSafeHeuristic = (state: GameState, move: Line): number => {
   const adjacentBoxes = getAdjacentBoxes(state, move);
   const touch = adjacentBoxes.length;
@@ -361,8 +374,6 @@ const hardSafeHeuristic = (state: GameState, move: Line): number => {
   const tempState = makeMove(state, move);
   const futureSafe = getAllAvailableLines(tempState).filter(m => !createsThirdSide(tempState, m));
   score += futureSafe.length * 0.5;
-
-  score += Math.random() * 0.1;
 
   return score;
 };
@@ -398,13 +409,19 @@ const topKByLeastDamage = (state: GameState, moves: Line[], k: number): Line[] =
 const evaluateForcedMinimax = (
   state: GameState,
   depth: number,
-  originalPlayer: number
+  originalPlayer: number,
+  budget: { nodes: number; maxNodes: number; deadline: number }
 ): number => {
   const getScore = (s: GameState): number => {
     const myScore = originalPlayer === 1 ? s.player1Score : s.player2Score;
     const oppScore = originalPlayer === 1 ? s.player2Score : s.player1Score;
     return myScore - oppScore;
   };
+
+  budget.nodes += 1;
+  if (budget.nodes >= budget.maxNodes || Date.now() >= budget.deadline) {
+    return getScore(state);
+  }
 
   if (depth === 0 || state.gameOver) {
     return getScore(state);
@@ -437,9 +454,9 @@ const evaluateForcedMinimax = (
   const safe = getSafeMoves(currentState);
   let candidates: Line[];
   if (safe.length > 0) {
-    candidates = topKByHeuristic(currentState, safe, 6);
+    candidates = topKByHeuristic(currentState, safe, 10);
   } else {
-    candidates = topKByLeastDamage(currentState, remainingLegal, 6);
+    candidates = topKByLeastDamage(currentState, remainingLegal, 10);
   }
 
   let best = isMaximizing ? -Infinity : Infinity;
@@ -447,7 +464,7 @@ const evaluateForcedMinimax = (
   for (const m of candidates) {
     const s1 = makeMove(currentState, m);
     const { state: s2 } = forcedRun(s1);
-    const val = evaluateForcedMinimax(s2, depth - 1, originalPlayer);
+    const val = evaluateForcedMinimax(s2, depth - 1, originalPlayer, budget);
 
     if (isMaximizing) {
       best = Math.max(best, val);
@@ -459,53 +476,50 @@ const evaluateForcedMinimax = (
   return best;
 };
 
+const getHardAIDepth = (gridSize: number, legalMoves: number): number => {
+  if (gridSize >= 7) return 5;
+  if (gridSize >= 6) return 6;
+  if (legalMoves > 120) return 6;
+  return 7;
+};
+
 const hardAI = (state: GameState): Line | null => {
   const legal = getAllAvailableLines(state);
   if (legal.length === 0) return null;
 
   const me = state.currentPlayer;
+  const depth = getHardAIDepth(state.gridSize, legal.length);
+  const budget = {
+    nodes: 0,
+    maxNodes: state.gridSize >= 7 ? 5000 : 8000,
+    deadline: Date.now() + 120
+  };
 
   const scoringMoves = legal.filter(m => getBoxesCompletedByMove(state, m) > 0);
+  const hasSafeMoves = getSafeMoves(state).length > 0;
+
+  let candidates: Line[];
   if (scoringMoves.length > 0) {
-    let bestMove = scoringMoves[0];
-    let bestValue = -Infinity;
-
-    for (const move of scoringMoves) {
-      const value = scoreRunValueAfter(state, move);
-      if (value > bestValue) {
-        bestValue = value;
-        bestMove = move;
-      }
-    }
-    return bestMove;
+    candidates = scoringMoves;
+  } else if (hasSafeMoves) {
+    candidates = topKByHeuristic(state, legal, state.gridSize >= 7 ? 10 : 12);
+  } else {
+    candidates = topKByLeastDamage(state, legal, state.gridSize >= 7 ? 10 : 12);
   }
 
-  const safe = getSafeMoves(state);
-  if (safe.length > 0) {
-    let bestMove = safe[0];
-    let bestScore = -Infinity;
-
-    for (const move of safe) {
-      const score = hardSafeHeuristic(state, move);
-      if (score > bestScore) {
-        bestScore = score;
-        bestMove = move;
-      }
-    }
-    return bestMove;
-  }
-
-  let bestMove = legal[0];
+  let bestMove = candidates[0] ?? legal[0];
   let bestVal = -Infinity;
 
-  for (const m of legal) {
-    const s1 = makeMove(state, m);
+  for (const move of candidates) {
+    const baseScore = scoringMoves.length > 0 ? scoreRunValueAfter(state, move) * 2 : 0;
+    const opponentPenalty = hasSafeMoves ? 0 : estimateOpponentCapture(state, move) * 2.5;
+    const s1 = makeMove(state, move);
     const { state: s2 } = forcedRun(s1);
-    const val = evaluateForcedMinimax(s2, 6, me);
+    const val = evaluateForcedMinimax(s2, depth, me, budget) + baseScore - opponentPenalty;
 
     if (val > bestVal) {
       bestVal = val;
-      bestMove = m;
+      bestMove = move;
     }
   }
 
@@ -513,16 +527,33 @@ const hardAI = (state: GameState): Line | null => {
 };
 
 export const getAIMove = (state: GameState, difficulty: AIDifficulty): Line | null => {
+  let move: Line | null = null;
+
   switch (difficulty) {
     case 'easy':
-      return easyAI(state);
+      move = easyAI(state);
+      break;
     case 'medium':
-      return mediumAI(state);
+      move = mediumAI(state);
+      break;
     case 'hard':
-      return hardAI(state);
+      move = hardAI(state);
+      break;
     case 'extreme':
-      return hardAI(state);
+      move = hardAI(state);
+      break;
     default:
-      return null;
+      move = null;
   }
+
+  if (move) {
+    return move;
+  }
+
+  const fallbackMoves = getAllAvailableLines(state);
+  if (fallbackMoves.length === 0) {
+    return null;
+  }
+
+  return randomChoice(fallbackMoves);
 };

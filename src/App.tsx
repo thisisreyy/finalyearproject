@@ -8,6 +8,8 @@ export type AIDifficulty = 'easy' | 'medium' | 'hard' | 'extreme';
 export interface GameSettings {
   gameMode: GameMode;
   aiDifficulty?: AIDifficulty;
+  ai1Difficulty?: AIDifficulty;
+  ai2Difficulty?: AIDifficulty;
   gridSize: number;
   player1Name: string;
   player2Name: string;

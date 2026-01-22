@@ -11,6 +11,8 @@ interface LandingPageProps {
 export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [gameMode, setGameMode] = useState<GameMode>('pvp');
   const [aiDifficulty, setAIDifficulty] = useState<AIDifficulty>('medium');
+  const [ai1Difficulty, setAI1Difficulty] = useState<AIDifficulty>('easy');
+  const [ai2Difficulty, setAI2Difficulty] = useState<AIDifficulty>('medium');
   const [gridSize, setGridSize] = useState(5);
   const [player1Name, setPlayer1Name] = useState('Player 1');
   const [player2Name, setPlayer2Name] = useState('Player 2');
@@ -18,12 +20,18 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [showSettings, setShowSettings] = useState(false);
 
   const handleStartGame = () => {
+    const getDifficultyLabel = (d: AIDifficulty) => {
+      return d.charAt(0).toUpperCase() + d.slice(1);
+    };
+
     const settings: GameSettings = {
       gameMode,
-      aiDifficulty: gameMode !== 'pvp' ? aiDifficulty : undefined,
+      aiDifficulty: gameMode === 'pva' ? aiDifficulty : undefined,
+      ai1Difficulty: gameMode === 'ava' ? ai1Difficulty : undefined,
+      ai2Difficulty: gameMode === 'ava' ? ai2Difficulty : undefined,
       gridSize,
-      player1Name,
-      player2Name: gameMode === 'pvp' ? player2Name : 'AI',
+      player1Name: gameMode === 'ava' ? `AI (${getDifficultyLabel(ai1Difficulty)})` : player1Name,
+      player2Name: gameMode === 'pvp' ? player2Name : gameMode === 'pva' ? 'AI' : `AI (${getDifficultyLabel(ai2Difficulty)})`,
     };
     onStartGame(settings);
   };
@@ -235,7 +243,7 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
                     onChange={(value) => setGridSize(Number(value))}
                   />
                 </div>
-                {gameMode !== 'pvp' && (
+                {gameMode === 'pva' && (
                   <div className="flex flex-col items-center min-w-[120px]">
                     <label className="block text-pink-300 text-[8px] mb-1 pixel-text">Difficulty</label>
                     <CustomSelect
@@ -245,35 +253,57 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
                     />
                   </div>
                 )}
+                {gameMode === 'ava' && (
+                  <>
+                    <div className="flex flex-col items-center min-w-[120px]">
+                      <label className="block text-orange-300 text-[8px] mb-1 pixel-text">AI 1</label>
+                      <CustomSelect
+                        options={difficultyOptions}
+                        value={ai1Difficulty}
+                        onChange={(value) => setAI1Difficulty(value as AIDifficulty)}
+                      />
+                    </div>
+                    <div className="flex flex-col items-center min-w-[120px]">
+                      <label className="block text-cyan-300 text-[8px] mb-1 pixel-text">AI 2</label>
+                      <CustomSelect
+                        options={difficultyOptions}
+                        value={ai2Difficulty}
+                        onChange={(value) => setAI2Difficulty(value as AIDifficulty)}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Bottom Row: Player Names */}
-              <div className="flex flex-wrap justify-center gap-3">
-                <div className="flex flex-col items-center min-w-[120px]">
-                  <label className="block text-orange-300 text-[8px] mb-1 pixel-text">Player 1</label>
-                  <input
-                    type="text"
-                    value={player1Name}
-                    onChange={(e) => setPlayer1Name(e.target.value)}
-                    className="w-full px-2 py-2 bg-purple-950/50 border-2 border-cyan-500/50 rounded-lg text-cyan-100 placeholder-cyan-300/30 focus:outline-none focus:border-cyan-400 pixel-text text-[10px]"
-                    placeholder="Name"
-                    maxLength={20}
-                  />
-                </div>
-                {gameMode === 'pvp' && (
+              {gameMode !== 'ava' && (
+                <div className="flex flex-wrap justify-center gap-3">
                   <div className="flex flex-col items-center min-w-[120px]">
-                    <label className="block text-cyan-300 text-[8px] mb-1 pixel-text">Player 2</label>
+                    <label className="block text-orange-300 text-[8px] mb-1 pixel-text">Player 1</label>
                     <input
                       type="text"
-                      value={player2Name}
-                      onChange={(e) => setPlayer2Name(e.target.value)}
+                      value={player1Name}
+                      onChange={(e) => setPlayer1Name(e.target.value)}
                       className="w-full px-2 py-2 bg-purple-950/50 border-2 border-cyan-500/50 rounded-lg text-cyan-100 placeholder-cyan-300/30 focus:outline-none focus:border-cyan-400 pixel-text text-[10px]"
                       placeholder="Name"
                       maxLength={20}
                     />
                   </div>
-                )}
-              </div>
+                  {gameMode === 'pvp' && (
+                    <div className="flex flex-col items-center min-w-[120px]">
+                      <label className="block text-cyan-300 text-[8px] mb-1 pixel-text">Player 2</label>
+                      <input
+                        type="text"
+                        value={player2Name}
+                        onChange={(e) => setPlayer2Name(e.target.value)}
+                        className="w-full px-2 py-2 bg-purple-950/50 border-2 border-cyan-500/50 rounded-lg text-cyan-100 placeholder-cyan-300/30 focus:outline-none focus:border-cyan-400 pixel-text text-[10px]"
+                        placeholder="Name"
+                        maxLength={20}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

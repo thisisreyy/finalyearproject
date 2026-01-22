@@ -58,17 +58,24 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
       (settings.gameMode === 'pva' && gameState.currentPlayer === 2) ||
       (settings.gameMode === 'ava');
 
-    if (isAITurn && settings.aiDifficulty) {
-      const timeoutId = setTimeout(() => {
-        const aiMove = getAIMove(gameState, settings.aiDifficulty!);
-        if (aiMove) {
-          setGameState(prev => makeMove(prev, aiMove));
-        }
-      }, 600);
+    if (isAITurn) {
+      let difficulty = settings.aiDifficulty;
+      if (settings.gameMode === 'ava') {
+        difficulty = gameState.currentPlayer === 1 ? settings.ai1Difficulty : settings.ai2Difficulty;
+      }
 
-      return () => clearTimeout(timeoutId);
+      if (difficulty) {
+        const timeoutId = setTimeout(() => {
+          const aiMove = getAIMove(gameState, difficulty!);
+          if (aiMove) {
+            setGameState(prev => makeMove(prev, aiMove));
+          }
+        }, 600);
+
+        return () => clearTimeout(timeoutId);
+      }
     }
-  }, [gameState, settings.gameMode, settings.aiDifficulty]);
+  }, [gameState, settings.gameMode, settings.aiDifficulty, settings.ai1Difficulty, settings.ai2Difficulty]);
 
   const handleLineClick = (line: Line) => {
     if (gameState.lines.has(lineToString(line)) || gameState.gameOver) {

@@ -7,10 +7,6 @@ const lineToString = (line: Line): string => {
   return `${from.row},${from.col}-${to.row},${to.col}`;
 };
 
-const areLinesEqual = (a: Line, b: Line): boolean => {
-  return lineToString(a) === lineToString(b);
-};
-
 export const getAllAvailableLines = (state: GameState): Line[] => {
   const availableLines: Line[] = [];
   const gridSize = state.gridSize;
@@ -301,6 +297,210 @@ const mediumAI = (state: GameState): Line | null => {
   return bestMove;
 };
 
+const forcedRun = (state: GameState, _player: number): { state: GameState; boxesCaptured: number } => {
+  let currentState = state;
+  let totalCaptured = 0;
+  const maxIterations = 200;
+  let iterations = 0;
+
+  while (iterations < maxIterations) {
+    const legal = getAllAvailableLines(currentState);
+    if (legal.length === 0) break;
+
+    let foundScoring = false;
+    for (const move of legal) {
+      const boxesCompleted = getBoxesCompletedByMove(currentState, move);
+      if (boxesCompleted > 0) {
+        totalCaptured += boxesCompleted;
+        currentState = makeMove(currentState, move);
+        foundScoring = true;
+        break;
+      }
+    }
+
+    if (!foundScoring) break;
+    iterations++;
+  }
+
+  return { state: currentState, boxesCaptured: totalCaptured };
+};
+
+const scoreRunValueAfter = (state: GameState, move: Line): number => {
+  const s1 = makeMove(state, move);
+  const { state: s2, boxesCaptured: gained } = forcedRun(s1, s1.currentPlayer);
+  const { boxesCaptured: oppGained } = forcedRun(s2, s2.currentPlayer);
+  return gained - oppGained;
+};
+
+const hardSafeHeuristic = (state: GameState, move: Line): number => {
+  const adjacentBoxes = getAdjacentBoxes(state, move);
+  const touch = adjacentBoxes.length;
+  let score = 0;
+
+  if (touch === 0) {
+    score += 50;
+  } else if (touch === 1) {
+    score += 15;
+  }
+
+  for (const box of adjacentBoxes) {
+    const sides = countBoxSides(state, box);
+    const afterSides = sides + 1;
+    if (afterSides === 2) {
+      score -= 12;
+    } else if (afterSides === 3) {
+      score -= 9999;
+    } else if (afterSides === 4) {
+      score += 30;
+    }
+  }
+
+  const tempState = makeMove(state, move);
+  const futureSafe = getAllAvailableLines(tempState).filter(m => !createsThirdSide(tempState, m));
+  score += futureSafe.length * 0.5;
+
+  score += Math.random() * 0.1;
+
+  return score;
+};
+
+const getSafeMoves = (state: GameState): Line[] => {
+  const legal = getAllAvailableLines(state);
+  return legal.filter(move => !createsThirdSide(state, move));
+};
+
+const topKByHeuristic = (state: GameState, moves: Line[], k: number): Line[] => {
+  const scored = moves.map(move => ({
+    move,
+    score: hardSafeHeuristic(state, move)
+  }));
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, k).map(s => s.move);
+};
+
+const topKByLeastDamage = (state: GameState, moves: Line[], k: number): Line[] => {
+  const scored = moves.map(move => {
+    const thirdSidesCreated = countThirdSidesAfter(state, move);
+    const nextState = makeMove(state, move);
+    const { boxesCaptured: oppCapture } = forcedRun(nextState, nextState.currentPlayer);
+    return {
+      move,
+      damage: thirdSidesCreated * 100 + oppCapture
+    };
+  });
+  scored.sort((a, b) => a.damage - b.damage);
+  return scored.slice(0, k).map(s => s.move);
+};
+
+const evaluateForcedMinimax = (
+  state: GameState,
+  playerToMove: number,
+  depth: number,
+  originalPlayer: number
+): number => {
+  if (depth === 0 || state.gameOver) {
+    const myScore = originalPlayer === 1 ? state.player1Score : state.player2Score;
+    const oppScore = originalPlayer === 1 ? state.player2Score : state.player1Score;
+    return myScore - oppScore;
+  }
+
+  const legal = getAllAvailableLines(state);
+  if (legal.length === 0) {
+    const myScore = originalPlayer === 1 ? state.player1Score : state.player2Score;
+    const oppScore = originalPlayer === 1 ? state.player2Score : state.player1Score;
+    return myScore - oppScore;
+  }
+
+  const scoring = legal.filter(m => getBoxesCompletedByMove(state, m) > 0);
+  if (scoring.length > 0) {
+    const { state: s2, boxesCaptured: gained } = forcedRun(state, playerToMove);
+    const scoreDiff = originalPlayer === playerToMove ? gained : -gained;
+    const otherPlayer = playerToMove === 1 ? 2 : 1;
+    return scoreDiff + evaluateForcedMinimax(s2, otherPlayer, depth - 1, originalPlayer);
+  }
+
+  const safe = getSafeMoves(state);
+  let candidates: Line[];
+  if (safe.length > 0) {
+    candidates = topKByHeuristic(state, safe, 6);
+  } else {
+    candidates = topKByLeastDamage(state, legal, 6);
+  }
+
+  const isMaximizing = playerToMove === originalPlayer;
+  let best = isMaximizing ? -Infinity : Infinity;
+
+  for (const m of candidates) {
+    const s1 = makeMove(state, m);
+    const otherPlayer = playerToMove === 1 ? 2 : 1;
+    const { state: s2, boxesCaptured: oppGain } = forcedRun(s1, otherPlayer);
+    const oppScoreDiff = originalPlayer === otherPlayer ? oppGain : -oppGain;
+    const val = oppScoreDiff + evaluateForcedMinimax(s2, playerToMove, depth - 1, originalPlayer);
+
+    if (isMaximizing) {
+      best = Math.max(best, val);
+    } else {
+      best = Math.min(best, val);
+    }
+  }
+
+  return best;
+};
+
+const hardAI = (state: GameState): Line | null => {
+  const legal = getAllAvailableLines(state);
+  if (legal.length === 0) return null;
+
+  const me = state.currentPlayer;
+
+  const scoringMoves = legal.filter(m => getBoxesCompletedByMove(state, m) > 0);
+  if (scoringMoves.length > 0) {
+    let bestMove = scoringMoves[0];
+    let bestValue = -Infinity;
+
+    for (const move of scoringMoves) {
+      const value = scoreRunValueAfter(state, move);
+      if (value > bestValue) {
+        bestValue = value;
+        bestMove = move;
+      }
+    }
+    return bestMove;
+  }
+
+  const safe = getSafeMoves(state);
+  if (safe.length > 0) {
+    let bestMove = safe[0];
+    let bestScore = -Infinity;
+
+    for (const move of safe) {
+      const score = hardSafeHeuristic(state, move);
+      if (score > bestScore) {
+        bestScore = score;
+        bestMove = move;
+      }
+    }
+    return bestMove;
+  }
+
+  let bestMove = legal[0];
+  let bestVal = -Infinity;
+  const other = me === 1 ? 2 : 1;
+
+  for (const m of legal) {
+    const s1 = makeMove(state, m);
+    const { state: s2, boxesCaptured: oppGain } = forcedRun(s1, other);
+    const val = -oppGain + evaluateForcedMinimax(s2, me, 6, me);
+
+    if (val > bestVal) {
+      bestVal = val;
+      bestMove = m;
+    }
+  }
+
+  return bestMove;
+};
+
 export const getAIMove = (state: GameState, difficulty: AIDifficulty): Line | null => {
   switch (difficulty) {
     case 'easy':
@@ -308,8 +508,9 @@ export const getAIMove = (state: GameState, difficulty: AIDifficulty): Line | nu
     case 'medium':
       return mediumAI(state);
     case 'hard':
+      return hardAI(state);
     case 'extreme':
-      return null;
+      return hardAI(state);
     default:
       return null;
   }

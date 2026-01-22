@@ -26,27 +26,27 @@ export default function WinScreen({
   const winnerShadow = winner === 1 ? 'shadow-orange-500/50' : 'shadow-cyan-500/50';
 
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 animate-fadeIn">
-      <div className="arcade-screen rounded-3xl p-12 max-w-2xl w-full shadow-2xl text-center border-4 border-pink-500/40">
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center z-50 animate-fadeIn p-4">
+      <div className="arcade-screen rounded-3xl p-6 md:p-12 max-w-2xl w-full shadow-2xl text-center border-4 border-pink-500/40 overflow-hidden">
         {!isDraw && (
           <div className={`w-32 h-32 mx-auto mb-6 ${winnerBg} rounded-full flex items-center justify-center shadow-2xl ${winnerShadow} animate-bounce`}>
             <Trophy size={64} className="text-white" />
           </div>
         )}
 
-        <h2 className={`text-4xl md:text-5xl font-bold mb-6 pixel-text whitespace-nowrap ${isDraw ? 'glow-text-pink' : winnerGlow}`}>
+        <h2 className={`text-2xl sm:text-3xl md:text-4xl font-bold mb-6 pixel-text break-words px-2 ${isDraw ? 'glow-text-pink' : winnerGlow}`}>
           {isDraw ? "IT'S A DRAW!" : `${winnerName.toUpperCase()} WINS!`}
         </h2>
 
-        <div className="bg-gray-900/70 border-4 border-cyan-400/30 rounded-2xl p-8 mb-8 backdrop-blur-sm">
-          <div className="flex justify-between items-center mb-6">
-            <span className="pixel-text text-orange-300 text-xl">{player1Name}</span>
-            <span className="pixel-text text-orange-500 text-5xl font-bold glow-text-orange">{player1Score}</span>
+        <div className="bg-gray-900/70 border-4 border-cyan-400/30 rounded-2xl p-6 md:p-8 mb-8 backdrop-blur-sm">
+          <div className="flex justify-between items-center gap-4 mb-6">
+            <span className="pixel-text text-orange-300 text-base md:text-xl truncate max-w-[60%]">{player1Name}</span>
+            <span className="pixel-text text-orange-500 text-3xl md:text-5xl font-bold glow-text-orange flex-shrink-0">{player1Score}</span>
           </div>
           <div className="h-1 bg-gradient-to-r from-orange-500 via-pink-500 to-cyan-500 rounded-full mb-6"></div>
-          <div className="flex justify-between items-center">
-            <span className="pixel-text text-cyan-300 text-xl">{player2Name}</span>
-            <span className="pixel-text text-cyan-500 text-5xl font-bold glow-text-cyan">{player2Score}</span>
+          <div className="flex justify-between items-center gap-4">
+            <span className="pixel-text text-cyan-300 text-base md:text-xl truncate max-w-[60%]">{player2Name}</span>
+            <span className="pixel-text text-cyan-500 text-3xl md:text-5xl font-bold glow-text-cyan flex-shrink-0">{player2Score}</span>
           </div>
         </div>
 

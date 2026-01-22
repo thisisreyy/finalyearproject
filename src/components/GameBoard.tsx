@@ -431,22 +431,22 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
           Menu
         </button>
 
-        <div className="flex items-center gap-12">
-          <div className="flex items-center gap-3 bg-gradient-to-r from-orange-500/20 to-transparent rounded-2xl px-5 py-2 border-2 border-orange-500/40 backdrop-blur-sm">
-            <div className="w-12 h-12 rounded-xl bg-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/50">
-              <span className="pixel-text text-white text-2xl font-bold">{gameState.player1Score}</span>
+        <div className="flex items-center gap-4 md:gap-12">
+          <div className="flex items-center gap-3 bg-gradient-to-r from-orange-500/20 to-transparent rounded-2xl px-3 md:px-5 py-2 border-2 border-orange-500/40 backdrop-blur-sm max-w-[180px] md:max-w-[220px]">
+            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-orange-500 flex items-center justify-center shadow-lg shadow-orange-500/50 flex-shrink-0">
+              <span className="pixel-text text-white text-xl md:text-2xl font-bold">{gameState.player1Score}</span>
             </div>
-            <div className="text-left">
-              <div className="pixel-text text-sm text-white font-bold">{settings.player1Name}</div>
+            <div className="text-left min-w-0">
+              <div className="pixel-text text-xs md:text-sm text-white font-bold truncate">{settings.player1Name}</div>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 bg-gradient-to-l from-cyan-500/20 to-transparent rounded-2xl px-5 py-2 border-2 border-cyan-500/40 backdrop-blur-sm">
-            <div className="text-right">
-              <div className="pixel-text text-sm text-white font-bold">{settings.player2Name}</div>
+          <div className="flex items-center gap-3 bg-gradient-to-l from-cyan-500/20 to-transparent rounded-2xl px-3 md:px-5 py-2 border-2 border-cyan-500/40 backdrop-blur-sm max-w-[180px] md:max-w-[220px]">
+            <div className="text-right min-w-0">
+              <div className="pixel-text text-xs md:text-sm text-white font-bold truncate">{settings.player2Name}</div>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-cyan-500 flex items-center justify-center shadow-lg shadow-cyan-500/50">
-              <span className="pixel-text text-white text-2xl font-bold">{gameState.player2Score}</span>
+            <div className="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-cyan-500 flex items-center justify-center shadow-lg shadow-cyan-500/50 flex-shrink-0">
+              <span className="pixel-text text-white text-xl md:text-2xl font-bold">{gameState.player2Score}</span>
             </div>
           </div>
         </div>

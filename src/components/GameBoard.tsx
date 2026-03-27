@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Home, RotateCcw } from 'lucide-react';
+import { Home, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { GameSettings } from '../App';
 import { GameState, initializeGame, makeMove, Line, Point } from '../utils/gameLogic';
 import { getAIMove } from '../utils/ai';
 import PlayerAvatar from './PlayerAvatar';
 import WinScreen from './WinScreen';
+import { soundManager } from '../utils/soundManager';
 
 interface GameBoardProps {
   settings: GameSettings;
@@ -19,7 +20,9 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   const [showWinScreen, setShowWinScreen] = useState(false);
   const [dragStart, setDragStart] = useState<Point | null>(null);
   const [dragEnd, setDragEnd] = useState<Point | null>(null);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
+  const prevScoresRef = useRef({ player1: 0, player2: 0 });
 
   const getDotSize = () => {
     if (settings.gridSize <= 5) return 10;
@@ -47,9 +50,19 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
 
   useEffect(() => {
     if (gameState.gameOver) {
+      soundManager.playGameOver();
       setTimeout(() => setShowWinScreen(true), 500);
     }
   }, [gameState.gameOver]);
+
+  // Detect box captures and play sound
+  useEffect(() => {
+    const prevScores = prevScoresRef.current;
+    if (gameState.player1Score > prevScores.player1 || gameState.player2Score > prevScores.player2) {
+      soundManager.playBoxCapture();
+    }
+    prevScoresRef.current = { player1: gameState.player1Score, player2: gameState.player2Score };
+  }, [gameState.player1Score, gameState.player2Score]);
 
   useEffect(() => {
     if (gameState.gameOver) return;
@@ -71,6 +84,12 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
         const timeoutId = setTimeout(() => {
           const aiMove = getAIMove(gameState, difficulty!);
           if (aiMove) {
+            // Play sound for AI player
+            if (gameState.currentPlayer === 1) {
+              soundManager.playPlayer1Move();
+            } else {
+              soundManager.playPlayer2Move();
+            }
             setGameState(prev => makeMove(prev, aiMove));
           }
         }, 600);
@@ -93,6 +112,13 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   const handleLineClick = (line: Line) => {
     if (gameState.lines.has(lineToString(line)) || gameState.gameOver || isAITurnNow()) {
       return;
+    }
+
+    // Play sound for current player
+    if (gameState.currentPlayer === 1) {
+      soundManager.playPlayer1Move();
+    } else {
+      soundManager.playPlayer2Move();
     }
 
     const newState = makeMove(gameState, line);
@@ -147,6 +173,12 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   const handleReset = () => {
     setGameState(initializeGame(settings.gridSize));
     setShowWinScreen(false);
+    prevScoresRef.current = { player1: 0, player2: 0 };
+  };
+
+  const toggleMusic = () => {
+    soundManager.toggleMusic();
+    setIsMusicPlaying(soundManager.getMusicState());
   };
 
   const lineToString = (line: Line): string => {
@@ -436,13 +468,22 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
       </div>
 
       <div className="px-6 py-4 flex items-center justify-between relative z-10">
-        <button
-          onClick={onBackToMenu}
-          className="flex items-center gap-2 px-4 py-2 bg-cyan-500/80 hover:bg-cyan-400 text-white rounded-xl transition-all shadow-lg hover:shadow-cyan-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
-        >
-          <Home size={16} />
-          Menu
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onBackToMenu}
+            className="flex items-center gap-2 px-4 py-2 bg-cyan-500/80 hover:bg-cyan-400 text-white rounded-xl transition-all shadow-lg hover:shadow-cyan-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+          >
+            <Home size={16} />
+            Menu
+          </button>
+          <button
+            onClick={toggleMusic}
+            className="flex items-center gap-2 px-4 py-2 bg-yellow-500/80 hover:bg-yellow-400 text-white rounded-xl transition-all shadow-lg hover:shadow-yellow-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+            title={isMusicPlaying ? "Mute Music" : "Play Music"}
+          >
+            {isMusicPlaying ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
+        </div>
 
         <div className="flex items-center gap-4 md:gap-12">
           <div className="flex items-center gap-3 bg-gradient-to-r from-orange-500/20 to-transparent rounded-2xl px-3 md:px-5 py-2 border-2 border-orange-500/40 backdrop-blur-sm max-w-[180px] md:max-w-[220px]">

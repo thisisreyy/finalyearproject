@@ -16,6 +16,24 @@ export interface GameSettings {
   playerGoesFirst?: boolean;
 }
 
+export const getAIName = (difficulty: AIDifficulty): string => {
+  const names = {
+    easy: 'Earl',
+    medium: 'Maurice',
+    hard: 'Harry',
+  };
+  return names[difficulty];
+};
+
+export const getAINameWithDifficulty = (difficulty: AIDifficulty): string => {
+  const labels = {
+    easy: 'Earl (Easy)',
+    medium: 'Maurice (Medium)',
+    hard: 'Harry (Hard)',
+  };
+  return labels[difficulty];
+};
+
 function App() {
   const [gameStarted, setGameStarted] = useState(false);
   const [gameSettings, setGameSettings] = useState<GameSettings>({

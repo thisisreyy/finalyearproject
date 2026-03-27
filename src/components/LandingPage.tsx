@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Settings, HelpCircle } from 'lucide-react';
-import { GameSettings, GameMode, AIDifficulty } from '../App';
+import { GameSettings, GameMode, AIDifficulty, getAIName } from '../App';
 import CustomSelect from './CustomSelect';
 import HowToPlay from './HowToPlay';
 
@@ -25,14 +25,14 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
     let p2Name = player2Name;
 
     if (gameMode === 'ava') {
-      p1Name = 'AI 1';
-      p2Name = 'AI 2';
+      p1Name = getAIName(ai1Difficulty);
+      p2Name = getAIName(ai2Difficulty);
     } else if (gameMode === 'pva') {
       if (playerGoesFirst) {
         p1Name = player1Name;
-        p2Name = 'AI';
+        p2Name = getAIName(aiDifficulty);
       } else {
-        p1Name = 'AI';
+        p1Name = getAIName(aiDifficulty);
         p2Name = player1Name;
       }
     }
@@ -57,9 +57,9 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   ];
 
   const difficultyOptions = [
-    { value: 'easy', label: 'Easy' },
-    { value: 'medium', label: 'Medium' },
-    { value: 'hard', label: 'Hard' },
+    { value: 'easy', label: 'Earl (Easy)' },
+    { value: 'medium', label: 'Maurice (Medium)' },
+    { value: 'hard', label: 'Harry (Hard)' },
   ];
 
   const gridSizeOptions = [

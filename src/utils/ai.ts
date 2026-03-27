@@ -316,18 +316,20 @@ const greedyCaptureRun = (state: GameState): { state: GameState; boxesCaptured: 
     const legal = getAllAvailableLines(currentState);
     if (legal.length === 0) break;
 
-    let foundScoring = false;
+    let bestMove: Line | null = null;
+    let bestBoxes = 0;
     for (const move of legal) {
       const boxesCompleted = getBoxesCompletedByMove(currentState, move);
-      if (boxesCompleted > 0) {
-        totalCaptured += boxesCompleted;
-        currentState = makeMove(currentState, move);
-        foundScoring = true;
-        break;
+      if (boxesCompleted > bestBoxes) {
+        bestBoxes = boxesCompleted;
+        bestMove = move;
       }
     }
 
-    if (!foundScoring) break;
+    if (!bestMove) break;
+
+    totalCaptured += bestBoxes;
+    currentState = makeMove(currentState, bestMove);
     iterations++;
   }
 
@@ -414,6 +416,19 @@ const estimateChainSizeOpened = (state: GameState, move: Line): number => {
   return maxChainSize;
 };
 
+const evaluateForcedMove = (
+  state: GameState,
+  move: Line,
+  originalPlayer: number
+): number => {
+  const chainSize = estimateChainSizeOpened(state, move);
+  const afterMove = makeMove(state, move);
+  const { boxesCaptured: nextPlayerGain, capturingPlayer } = greedyCaptureRun(afterMove);
+
+  const gainForOriginal = capturingPlayer === originalPlayer ? nextPlayerGain : -nextPlayerGain;
+  return gainForOriginal - chainSize;
+};
+
 const rolloutEndgameMinimax = (
   state: GameState,
   initialMove: Line,
@@ -439,38 +454,42 @@ const rolloutEndgameMinimax = (
     if (legal.length === 0) break;
 
     const safe = getSafeMoves(currentState);
-    const isMyTurn = currentState.currentPlayer === originalPlayer;
+    const isMaximizing = currentState.currentPlayer === originalPlayer;
 
     if (safe.length > 0) {
       let bestSafe = safe[0];
-      let bestScore = -Infinity;
+      let bestScore = isMaximizing ? -Infinity : Infinity;
+
       for (const m of safe) {
-        const score = hardSafeHeuristic(currentState, m);
-        if (score > bestScore) {
-          bestScore = score;
-          bestSafe = m;
+        const heuristic = hardSafeHeuristic(currentState, m);
+        if (isMaximizing) {
+          if (heuristic > bestScore) {
+            bestScore = heuristic;
+            bestSafe = m;
+          }
+        } else {
+          if (heuristic < bestScore) {
+            bestScore = heuristic;
+            bestSafe = m;
+          }
         }
       }
       currentState = makeMove(currentState, bestSafe);
     } else {
       let bestMove = legal[0];
-      let bestMoveValue = isMyTurn ? -Infinity : Infinity;
+      let bestValue = isMaximizing ? -Infinity : Infinity;
 
       for (const m of legal) {
-        const chainSize = estimateChainSizeOpened(currentState, m);
-        const afterMove = makeMove(currentState, m);
-        const { boxesCaptured: nextPlayerGain } = greedyCaptureRun(afterMove);
+        const value = evaluateForcedMove(currentState, m, originalPlayer);
 
-        const moveValue = isMyTurn ? -nextPlayerGain - chainSize : nextPlayerGain + chainSize;
-
-        if (isMyTurn) {
-          if (moveValue > bestMoveValue) {
-            bestMoveValue = moveValue;
+        if (isMaximizing) {
+          if (value > bestValue) {
+            bestValue = value;
             bestMove = m;
           }
         } else {
-          if (moveValue < bestMoveValue) {
-            bestMoveValue = moveValue;
+          if (value < bestValue) {
+            bestValue = value;
             bestMove = m;
           }
         }

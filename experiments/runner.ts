@@ -66,7 +66,10 @@ const runAllExperiments = (): ExperimentResults => {
   console.log(`\nEndgame Tests: ${endgameTestsPassed}/${endgameTests.length} passed`);
 
   if (mirrorTests.length > 0) {
-    console.log(`\nMirror Consistency: ${(mirrorTests[0].consistencyScore * 100).toFixed(1)}%`);
+    console.log(`\nMirror Consistency by grid size:`);
+    for (const test of mirrorTests) {
+      console.log(`  ${test.testName}: ${(test.consistencyScore * 100).toFixed(1)}%`);
+    }
   }
 
   return results;

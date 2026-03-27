@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Settings, HelpCircle, Volume2, VolumeX } from 'lucide-react';
+import { Settings, HelpCircle } from 'lucide-react';
 import { GameSettings, GameMode, AIDifficulty, getAIName } from '../App';
 import CustomSelect from './CustomSelect';
 import HowToPlay from './HowToPlay';
@@ -20,11 +20,11 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [playerGoesFirst, setPlayerGoesFirst] = useState(true);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isMusicEnabled, setIsMusicEnabled] = useState(true);
+  const [isSfxEnabled, setIsSfxEnabled] = useState(true);
 
   useEffect(() => {
     soundManager.startBackgroundMusic();
-    setIsMusicPlaying(true);
   }, []);
 
   const handleStartGame = () => {
@@ -78,22 +78,18 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
     { value: 8, label: '8x8' },
   ];
 
-  const toggleMusic = () => {
-    soundManager.toggleMusic();
-    setIsMusicPlaying(soundManager.getMusicState());
+  const handleMusicToggle = (enabled: boolean) => {
+    setIsMusicEnabled(enabled);
+    soundManager.toggleMusicEnabled(enabled);
+  };
+
+  const handleSfxToggle = (enabled: boolean) => {
+    setIsSfxEnabled(enabled);
+    soundManager.toggleSfxEnabled(enabled);
   };
 
   return (
     <div className="min-h-screen arcade-bg flex items-center justify-center p-4 overflow-hidden relative">
-      {/* Music Toggle Button */}
-      <button
-        onClick={toggleMusic}
-        className="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2 bg-yellow-500/80 hover:bg-yellow-400 text-white rounded-xl transition-all shadow-lg hover:shadow-yellow-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
-        title={isMusicPlaying ? "Mute Music" : "Play Music"}
-      >
-        {isMusicPlaying ? <Volume2 size={16} /> : <VolumeX size={16} />}
-      </button>
-
       {/* Floating particles and shapes */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {[...Array(30)].map((_, i) => (
@@ -440,18 +436,44 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
             <h2 className="arcade-title text-xl md:text-2xl font-bold glow-text-pink mb-6 text-center">
               SETTINGS
             </h2>
-            <div className="space-y-4 mb-6">
-              <div>
-                <label className="block glow-text-cyan text-[10px] mb-2 pixel-text">
-                  Sound Effects
+            <div className="space-y-6 mb-6">
+              <div className="flex items-center justify-between">
+                <label className="block glow-text-cyan text-[10px] pixel-text">
+                  Background Music (BGM)
                 </label>
-                <p className="text-cyan-300/60 text-[8px] pixel-text">Coming soon...</p>
+                <button
+                  onClick={() => handleMusicToggle(!isMusicEnabled)}
+                  className={`relative w-14 h-7 rounded-full transition-all ${
+                    isMusicEnabled
+                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.5)]'
+                      : 'bg-gray-600'
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform ${
+                      isMusicEnabled ? 'translate-x-7' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
               </div>
-              <div>
-                <label className="block glow-text-cyan text-[10px] mb-2 pixel-text">
-                  Theme
+              <div className="flex items-center justify-between">
+                <label className="block glow-text-cyan text-[10px] pixel-text">
+                  Sound Effects (SFX)
                 </label>
-                <p className="text-cyan-300/60 text-[8px] pixel-text">Coming soon...</p>
+                <button
+                  onClick={() => handleSfxToggle(!isSfxEnabled)}
+                  className={`relative w-14 h-7 rounded-full transition-all ${
+                    isSfxEnabled
+                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.5)]'
+                      : 'bg-gray-600'
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform ${
+                      isSfxEnabled ? 'translate-x-7' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
               </div>
             </div>
             <button

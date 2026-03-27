@@ -3,6 +3,8 @@ class SoundManager {
   private audioContext: AudioContext | null = null;
   private backgroundMusic: HTMLAudioElement | null = null;
   private musicGain: GainNode | null = null;
+  private isMusicEnabled = true;
+  private isSfxEnabled = true;
   private isMusicPlaying = false;
 
   // Path to background music file (place your MP3 in the public folder)
@@ -16,6 +18,8 @@ class SoundManager {
 
   // Play a simple beep sound
   private playBeep(frequency: number, duration: number, type: OscillatorType = 'square', volume: number = 0.3) {
+    if (!this.isSfxEnabled) return;
+
     this.initAudioContext();
     if (!this.audioContext) return;
 
@@ -64,7 +68,7 @@ class SoundManager {
 
   // Start background music
   startBackgroundMusic() {
-    if (this.isMusicPlaying) return;
+    if (!this.isMusicEnabled || this.isMusicPlaying) return;
 
     if (!this.backgroundMusic) {
       this.backgroundMusic = new Audio(this.musicPath);
@@ -89,17 +93,26 @@ class SoundManager {
   }
 
   // Toggle music on/off
-  toggleMusic() {
-    if (this.isMusicPlaying) {
-      this.stopBackgroundMusic();
-    } else {
+  toggleMusicEnabled(enabled: boolean) {
+    this.isMusicEnabled = enabled;
+    if (enabled) {
       this.startBackgroundMusic();
+    } else {
+      this.stopBackgroundMusic();
     }
-    return this.isMusicPlaying;
   }
 
-  getMusicState() {
-    return this.isMusicPlaying;
+  // Toggle SFX on/off
+  toggleSfxEnabled(enabled: boolean) {
+    this.isSfxEnabled = enabled;
+  }
+
+  getMusicEnabled() {
+    return this.isMusicEnabled;
+  }
+
+  getSfxEnabled() {
+    return this.isSfxEnabled;
   }
 }
 

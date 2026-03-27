@@ -347,10 +347,8 @@ const hardSafeHeuristic = (state: GameState, move: Line): number => {
   const adjacentBoxes = getAdjacentBoxes(state, move);
   let score = 0;
 
-  if (adjacentBoxes.length === 0) {
-    score += 100;
-  } else if (adjacentBoxes.length === 1) {
-    score += 30;
+  if (adjacentBoxes.length === 1) {
+    score += 10;
   }
 
   for (const box of adjacentBoxes) {
@@ -367,6 +365,24 @@ const hardSafeHeuristic = (state: GameState, move: Line): number => {
   score += futureSafe.length * 2;
 
   return score;
+};
+
+const topKSafeMoves = (state: GameState, safeMoves: Line[], k: number): Line[] => {
+  const scored: { move: Line; score: number }[] = [];
+
+  for (const move of safeMoves) {
+    const score = hardSafeHeuristic(state, move);
+    scored.push({ move, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, k).map(s => s.move);
+};
+
+const scoreDiff = (state: GameState, originalPlayer: number): number => {
+  const myScore = originalPlayer === 1 ? state.player1Score : state.player2Score;
+  const oppScore = originalPlayer === 1 ? state.player2Score : state.player1Score;
+  return myScore - oppScore;
 };
 
 const getChainLength = (state: GameState, startBox: Point, visited: Set<string>): number => {
@@ -435,12 +451,6 @@ const rolloutEndgameMinimax = (
   depth: number,
   originalPlayer: number
 ): number => {
-  const getScoreDiff = (s: GameState): number => {
-    const myScore = originalPlayer === 1 ? s.player1Score : s.player2Score;
-    const oppScore = originalPlayer === 1 ? s.player2Score : s.player1Score;
-    return myScore - oppScore;
-  };
-
   let currentState = makeMove(state, initialMove);
   let currentDepth = 0;
 
@@ -458,18 +468,19 @@ const rolloutEndgameMinimax = (
 
     if (safe.length > 0) {
       let bestSafe = safe[0];
-      let bestScore = isMaximizing ? -Infinity : Infinity;
+      let bestValue = isMaximizing ? -Infinity : Infinity;
 
       for (const m of safe) {
-        const heuristic = hardSafeHeuristic(currentState, m);
+        const nextState = makeMove(currentState, m);
+        const value = scoreDiff(nextState, originalPlayer);
         if (isMaximizing) {
-          if (heuristic > bestScore) {
-            bestScore = heuristic;
+          if (value > bestValue) {
+            bestValue = value;
             bestSafe = m;
           }
         } else {
-          if (heuristic < bestScore) {
-            bestScore = heuristic;
+          if (value < bestValue) {
+            bestValue = value;
             bestSafe = m;
           }
         }
@@ -506,14 +517,15 @@ const rolloutEndgameMinimax = (
     currentState = afterCapture;
   }
 
-  return getScoreDiff(currentState);
+  return scoreDiff(currentState, originalPlayer);
 };
 
 const hardAI = (state: GameState): Line | null => {
   const legal = getAllAvailableLines(state);
   if (legal.length === 0) return null;
 
-  const me = state.currentPlayer;
+  const originalPlayer = state.currentPlayer;
+  const depth = state.gridSize >= 6 ? 6 : 8;
 
   const scoringMoves: { move: Line; boxes: number; futureScoring: number }[] = [];
   for (const move of legal) {
@@ -535,32 +547,27 @@ const hardAI = (state: GameState): Line | null => {
 
   const safe = getSafeMoves(state);
   if (safe.length > 0) {
-    let bestSafe = safe[0];
-    let bestScore = -Infinity;
-    for (const m of safe) {
-      const score = hardSafeHeuristic(state, m);
-      if (score > bestScore) {
-        bestScore = score;
-        bestSafe = m;
+    const candidates = topKSafeMoves(state, safe, 6);
+
+    let bestMove = candidates[0];
+    let bestValue = -Infinity;
+
+    for (const move of candidates) {
+      const value = rolloutEndgameMinimax(state, move, depth, originalPlayer);
+      if (value > bestValue) {
+        bestValue = value;
+        bestMove = move;
       }
     }
-    return bestSafe;
+
+    return bestMove;
   }
 
   let bestMove = legal[0];
   let bestValue = -Infinity;
-  const depth = state.gridSize >= 6 ? 6 : 8;
 
   for (const move of legal) {
-    const chainSize = estimateChainSizeOpened(state, move);
-    const oppCapture = opponentGreedyCaptureAfter(state, move);
-
-    const smallChainBonus = chainSize <= 2 ? 3 : -chainSize;
-
-    const rolloutValue = rolloutEndgameMinimax(state, move, depth, me);
-
-    const value = rolloutValue - oppCapture * 2 + smallChainBonus;
-
+    const value = rolloutEndgameMinimax(state, move, depth, originalPlayer);
     if (value > bestValue) {
       bestValue = value;
       bestMove = move;

@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { Settings, HelpCircle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Settings, HelpCircle, Volume2, VolumeX } from 'lucide-react';
 import { GameSettings, GameMode, AIDifficulty, getAIName } from '../App';
 import CustomSelect from './CustomSelect';
 import HowToPlay from './HowToPlay';
+import { soundManager } from '../utils/soundManager';
 
 interface LandingPageProps {
   onStartGame: (settings: GameSettings) => void;
@@ -19,6 +20,12 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [playerGoesFirst, setPlayerGoesFirst] = useState(true);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+
+  useEffect(() => {
+    soundManager.startBackgroundMusic();
+    setIsMusicPlaying(true);
+  }, []);
 
   const handleStartGame = () => {
     let p1Name = player1Name;
@@ -71,8 +78,22 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
     { value: 8, label: '8x8' },
   ];
 
+  const toggleMusic = () => {
+    soundManager.toggleMusic();
+    setIsMusicPlaying(soundManager.getMusicState());
+  };
+
   return (
     <div className="min-h-screen arcade-bg flex items-center justify-center p-4 overflow-hidden relative">
+      {/* Music Toggle Button */}
+      <button
+        onClick={toggleMusic}
+        className="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2 bg-yellow-500/80 hover:bg-yellow-400 text-white rounded-xl transition-all shadow-lg hover:shadow-yellow-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+        title={isMusicPlaying ? "Mute Music" : "Play Music"}
+      >
+        {isMusicPlaying ? <Volume2 size={16} /> : <VolumeX size={16} />}
+      </button>
+
       {/* Floating particles and shapes */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {[...Array(30)].map((_, i) => (

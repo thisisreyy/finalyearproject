@@ -20,7 +20,7 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   const [showWinScreen, setShowWinScreen] = useState(false);
   const [dragStart, setDragStart] = useState<Point | null>(null);
   const [dragEnd, setDragEnd] = useState<Point | null>(null);
-  const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+  const [isMusicPlaying, setIsMusicPlaying] = useState(() => soundManager.getMusicState());
   const svgRef = useRef<SVGSVGElement>(null);
   const prevScoresRef = useRef({ player1: 0, player2: 0 });
 

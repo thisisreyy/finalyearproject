@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-03-27T04:49:22.274Z",
+  "timestamp": "2026-03-27T04:50:36.729Z",
   "batches": [
     {
       "batchName": "Hard AI as Player 1 vs Medium AI",
@@ -7,8 +7,8 @@
       "player2AI": "medium",
       "totalGames": 20,
       "player1Wins": 1,
-      "player2Wins": 3,
-      "draws": 16,
+      "player2Wins": 4,
+      "draws": 15,
       "avgPlayer1Score": 7.1,
       "avgPlayer2Score": 8.9,
       "games": [
@@ -16,18 +16,18 @@
           "gameId": 1,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 8,
-          "player2Score": 8,
-          "winner": 0,
+          "player1Score": 4,
+          "player2Score": 12,
+          "winner": 2,
           "totalMoves": 40
         },
         {
           "gameId": 2,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 0,
-          "player2Score": 16,
-          "winner": 2,
+          "player1Score": 8,
+          "player2Score": 8,
+          "winner": 0,
           "totalMoves": 40
         },
         {
@@ -43,18 +43,18 @@
           "gameId": 4,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 4,
-          "player2Score": 12,
-          "winner": 2,
+          "player1Score": 8,
+          "player2Score": 8,
+          "winner": 0,
           "totalMoves": 40
         },
         {
           "gameId": 5,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 8,
-          "player2Score": 8,
-          "winner": 0,
+          "player1Score": 4,
+          "player2Score": 12,
+          "winner": 2,
           "totalMoves": 40
         },
         {
@@ -88,9 +88,9 @@
           "gameId": 9,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 10,
-          "player2Score": 6,
-          "winner": 1,
+          "player1Score": 4,
+          "player2Score": 12,
+          "winner": 2,
           "totalMoves": 40
         },
         {
@@ -106,9 +106,9 @@
           "gameId": 11,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 0,
-          "player2Score": 16,
-          "winner": 2,
+          "player1Score": 8,
+          "player2Score": 8,
+          "winner": 0,
           "totalMoves": 40
         },
         {
@@ -142,9 +142,9 @@
           "gameId": 15,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 8,
-          "player2Score": 8,
-          "winner": 0,
+          "player1Score": 10,
+          "player2Score": 6,
+          "winner": 1,
           "totalMoves": 40
         },
         {
@@ -187,9 +187,9 @@
           "gameId": 20,
           "player1AI": "hard",
           "player2AI": "medium",
-          "player1Score": 8,
-          "player2Score": 8,
-          "winner": 0,
+          "player1Score": 0,
+          "player2Score": 16,
+          "winner": 2,
           "totalMoves": 40
         }
       ]
@@ -199,11 +199,11 @@
       "player1AI": "medium",
       "player2AI": "hard",
       "totalGames": 20,
-      "player1Wins": 0,
-      "player2Wins": 3,
+      "player1Wins": 3,
+      "player2Wins": 0,
       "draws": 17,
-      "avgPlayer1Score": 7.4,
-      "avgPlayer2Score": 8.6,
+      "avgPlayer1Score": 8.3,
+      "avgPlayer2Score": 7.7,
       "games": [
         {
           "gameId": 1,
@@ -236,9 +236,9 @@
           "gameId": 4,
           "player1AI": "medium",
           "player2AI": "hard",
-          "player1Score": 4,
-          "player2Score": 12,
-          "winner": 2,
+          "player1Score": 8,
+          "player2Score": 8,
+          "winner": 0,
           "totalMoves": 40
         },
         {
@@ -263,9 +263,9 @@
           "gameId": 7,
           "player1AI": "medium",
           "player2AI": "hard",
-          "player1Score": 8,
-          "player2Score": 8,
-          "winner": 0,
+          "player1Score": 10,
+          "player2Score": 6,
+          "winner": 1,
           "totalMoves": 40
         },
         {
@@ -281,9 +281,9 @@
           "gameId": 9,
           "player1AI": "medium",
           "player2AI": "hard",
-          "player1Score": 8,
-          "player2Score": 8,
-          "winner": 0,
+          "player1Score": 10,
+          "player2Score": 6,
+          "winner": 1,
           "totalMoves": 40
         },
         {
@@ -308,9 +308,9 @@
           "gameId": 12,
           "player1AI": "medium",
           "player2AI": "hard",
-          "player1Score": 4,
-          "player2Score": 12,
-          "winner": 2,
+          "player1Score": 10,
+          "player2Score": 6,
+          "winner": 1,
           "totalMoves": 40
         },
         {
@@ -371,9 +371,9 @@
           "gameId": 19,
           "player1AI": "medium",
           "player2AI": "hard",
-          "player1Score": 4,
-          "player2Score": 12,
-          "winner": 2,
+          "player1Score": 8,
+          "player2Score": 8,
+          "winner": 0,
           "totalMoves": 40
         },
         {
@@ -396,19 +396,19 @@
         "player1AI": "hard",
         "player2AI": "medium",
         "totalGames": 10,
-        "player1Wins": 0,
-        "player2Wins": 0,
-        "draws": 10,
-        "avgPlayer1Score": 8,
-        "avgPlayer2Score": 8,
+        "player1Wins": 3,
+        "player2Wins": 3,
+        "draws": 4,
+        "avgPlayer1Score": 7,
+        "avgPlayer2Score": 9,
         "games": [
           {
             "gameId": 1,
             "player1AI": "hard",
             "player2AI": "medium",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 10,
+            "player2Score": 6,
+            "winner": 1,
             "totalMoves": 40
           },
           {
@@ -424,27 +424,27 @@
             "gameId": 3,
             "player1AI": "hard",
             "player2AI": "medium",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 12,
+            "player2Score": 4,
+            "winner": 1,
             "totalMoves": 40
           },
           {
             "gameId": 4,
             "player1AI": "hard",
             "player2AI": "medium",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 2,
+            "player2Score": 14,
+            "winner": 2,
             "totalMoves": 40
           },
           {
             "gameId": 5,
             "player1AI": "hard",
             "player2AI": "medium",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 4,
+            "player2Score": 12,
+            "winner": 2,
             "totalMoves": 40
           },
           {
@@ -469,18 +469,18 @@
             "gameId": 8,
             "player1AI": "hard",
             "player2AI": "medium",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 10,
+            "player2Score": 6,
+            "winner": 1,
             "totalMoves": 40
           },
           {
             "gameId": 9,
             "player1AI": "hard",
             "player2AI": "medium",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 0,
+            "player2Score": 16,
+            "winner": 2,
             "totalMoves": 40
           },
           {
@@ -500,10 +500,10 @@
         "player2AI": "hard",
         "totalGames": 10,
         "player1Wins": 0,
-        "player2Wins": 3,
-        "draws": 7,
-        "avgPlayer1Score": 6.4,
-        "avgPlayer2Score": 9.6,
+        "player2Wins": 1,
+        "draws": 9,
+        "avgPlayer1Score": 7.6,
+        "avgPlayer2Score": 8.4,
         "games": [
           {
             "gameId": 1,
@@ -527,9 +527,9 @@
             "gameId": 3,
             "player1AI": "medium",
             "player2AI": "hard",
-            "player1Score": 0,
-            "player2Score": 16,
-            "winner": 2,
+            "player1Score": 8,
+            "player2Score": 8,
+            "winner": 0,
             "totalMoves": 40
           },
           {
@@ -554,9 +554,9 @@
             "gameId": 6,
             "player1AI": "medium",
             "player2AI": "hard",
-            "player1Score": 4,
-            "player2Score": 12,
-            "winner": 2,
+            "player1Score": 8,
+            "player2Score": 8,
+            "winner": 0,
             "totalMoves": 40
           },
           {
@@ -572,9 +572,9 @@
             "gameId": 8,
             "player1AI": "medium",
             "player2AI": "hard",
-            "player1Score": 8,
-            "player2Score": 8,
-            "winner": 0,
+            "player1Score": 4,
+            "player2Score": 12,
+            "winner": 2,
             "totalMoves": 40
           },
           {
@@ -590,15 +590,15 @@
             "gameId": 10,
             "player1AI": "medium",
             "player2AI": "hard",
-            "player1Score": 4,
-            "player2Score": 12,
-            "winner": 2,
+            "player1Score": 8,
+            "player2Score": 8,
+            "winner": 0,
             "totalMoves": 40
           }
         ]
       },
-      "consistencyScore": 0.7,
-      "analysis": "GOOD: Hard AI shows minor variance between player positions.\n  Hard AI win rate as P1: 0.0%\n  Hard AI win rate as P2: 30.0%\n  Overall Hard AI win rate: 15.0%"
+      "consistencyScore": 0.8,
+      "analysis": "EXCELLENT: Hard AI performs consistently regardless of player position.\n  Hard AI win rate as P1: 30.0%\n  Hard AI win rate as P2: 10.0%\n  Overall Hard AI win rate: 20.0%"
     }
   ],
   "endgameTests": [
@@ -642,8 +642,8 @@
   "summary": {
     "totalGamesRun": 40,
     "hardAIWinRateAsPlayer1": 0.05,
-    "hardAIWinRateAsPlayer2": 0.15,
-    "overallHardAIWinRate": 0.1,
+    "hardAIWinRateAsPlayer2": 0,
+    "overallHardAIWinRate": 0.025,
     "endgameTestsPassed": 2,
     "endgameTestsTotal": 2
   }

@@ -485,10 +485,9 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
           </button>
           <button
             onClick={() => setShowSettings(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-pink-500/80 hover:bg-pink-400 text-white rounded-xl transition-all shadow-lg hover:shadow-pink-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+            className="flex items-center justify-center w-10 h-10 bg-pink-500/80 hover:bg-pink-400 text-white rounded-xl transition-all shadow-lg hover:shadow-pink-500/50 hover:scale-105 backdrop-blur-sm"
           >
             <Settings size={16} />
-            Settings
           </button>
         </div>
 

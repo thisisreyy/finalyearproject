@@ -3,7 +3,7 @@ import LandingPage from './components/LandingPage';
 import GameBoard from './components/GameBoard';
 
 export type GameMode = 'pvp' | 'pva' | 'ava';
-export type AIDifficulty = 'easy' | 'medium' | 'hard' | 'extreme';
+export type AIDifficulty = 'easy' | 'medium' | 'hard';
 
 export interface GameSettings {
   gameMode: GameMode;

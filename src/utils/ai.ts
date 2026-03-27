@@ -534,8 +534,6 @@ export const getAIMove = (state: GameState, difficulty: AIDifficulty): Line | nu
       return mediumAI(state);
     case 'hard':
       return hardAI(state);
-    case 'extreme':
-      return hardAI(state);
     default:
       return null;
   }

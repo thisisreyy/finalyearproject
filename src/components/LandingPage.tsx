@@ -60,7 +60,6 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
     { value: 'easy', label: 'Easy' },
     { value: 'medium', label: 'Medium' },
     { value: 'hard', label: 'Hard' },
-    { value: 'extreme', label: 'Extreme' },
   ];
 
   const gridSizeOptions = [

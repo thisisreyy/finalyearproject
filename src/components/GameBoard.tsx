@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Home, RotateCcw } from 'lucide-react';
+import { Home, RotateCcw, Settings } from 'lucide-react';
 import { GameSettings } from '../App';
 import { GameState, initializeGame, makeMove, Line, Point } from '../utils/gameLogic';
 import { getAIMove } from '../utils/ai';
@@ -20,6 +20,9 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   const [showWinScreen, setShowWinScreen] = useState(false);
   const [dragStart, setDragStart] = useState<Point | null>(null);
   const [dragEnd, setDragEnd] = useState<Point | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [isMusicEnabled, setIsMusicEnabled] = useState(() => soundManager.getMusicEnabled());
+  const [isSfxEnabled, setIsSfxEnabled] = useState(() => soundManager.getSfxEnabled());
   const svgRef = useRef<SVGSVGElement>(null);
   const prevScoresRef = useRef({ player1: 0, player2: 0 });
 
@@ -173,6 +176,16 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
     setGameState(initializeGame(settings.gridSize));
     setShowWinScreen(false);
     prevScoresRef.current = { player1: 0, player2: 0 };
+  };
+
+  const handleMusicToggle = (enabled: boolean) => {
+    setIsMusicEnabled(enabled);
+    soundManager.toggleMusicEnabled(enabled);
+  };
+
+  const handleSfxToggle = (enabled: boolean) => {
+    setIsSfxEnabled(enabled);
+    soundManager.toggleSfxEnabled(enabled);
   };
 
   const lineToString = (line: Line): string => {
@@ -462,13 +475,22 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
       </div>
 
       <div className="px-6 py-4 flex items-center justify-between relative z-10">
-        <button
-          onClick={onBackToMenu}
-          className="flex items-center gap-2 px-4 py-2 bg-cyan-500/80 hover:bg-cyan-400 text-white rounded-xl transition-all shadow-lg hover:shadow-cyan-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
-        >
-          <Home size={16} />
-          Menu
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onBackToMenu}
+            className="flex items-center gap-2 px-4 py-2 bg-cyan-500/80 hover:bg-cyan-400 text-white rounded-xl transition-all shadow-lg hover:shadow-cyan-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+          >
+            <Home size={16} />
+            Menu
+          </button>
+          <button
+            onClick={() => setShowSettings(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-pink-500/80 hover:bg-pink-400 text-white rounded-xl transition-all shadow-lg hover:shadow-pink-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+          >
+            <Settings size={16} />
+            Settings
+          </button>
+        </div>
 
         <div className="flex items-center gap-4 md:gap-12">
           <div className="flex items-center gap-3 bg-gradient-to-r from-orange-500/20 to-transparent rounded-2xl px-3 md:px-5 py-2 border-2 border-orange-500/40 backdrop-blur-sm max-w-[180px] md:max-w-[220px]">
@@ -564,6 +586,62 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
           onPlayAgain={handleReset}
           onBackToMenu={onBackToMenu}
         />
+      )}
+
+      {showSettings && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="neon-border arcade-screen rounded-2xl p-8 max-w-md w-full">
+            <h2 className="arcade-title text-xl md:text-2xl font-bold glow-text-pink mb-6 text-center">
+              SETTINGS
+            </h2>
+            <div className="space-y-6 mb-6">
+              <div className="flex items-center justify-between">
+                <label className="block glow-text-cyan text-[10px] pixel-text">
+                  Background Music (BGM)
+                </label>
+                <button
+                  onClick={() => handleMusicToggle(!isMusicEnabled)}
+                  className={`relative w-14 h-7 rounded-full transition-all ${
+                    isMusicEnabled
+                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.5)]'
+                      : 'bg-gray-600'
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform ${
+                      isMusicEnabled ? 'translate-x-7' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+              <div className="flex items-center justify-between">
+                <label className="block glow-text-cyan text-[10px] pixel-text">
+                  Sound Effects (SFX)
+                </label>
+                <button
+                  onClick={() => handleSfxToggle(!isSfxEnabled)}
+                  className={`relative w-14 h-7 rounded-full transition-all ${
+                    isSfxEnabled
+                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.5)]'
+                      : 'bg-gray-600'
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform ${
+                      isSfxEnabled ? 'translate-x-7' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowSettings(false)}
+              className="w-full arcade-button bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-bold py-3 px-6 rounded-lg transition-all shadow-[0_0_20px_rgba(236,72,153,0.5)] text-[10px]"
+            >
+              CLOSE
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

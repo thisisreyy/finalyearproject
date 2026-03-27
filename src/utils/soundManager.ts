@@ -1,34 +1,12 @@
 // Sound Manager for retro arcade-style game sounds
 class SoundManager {
   private audioContext: AudioContext | null = null;
-  private backgroundMusic: OscillatorNode | null = null;
+  private backgroundMusic: HTMLAudioElement | null = null;
   private musicGain: GainNode | null = null;
   private isMusicPlaying = false;
-  private currentNoteIndex = 0;
-  private musicInterval: number | null = null;
 
-  // Tetris-style melody (simplified)
-  private melody = [
-    { note: 659.25, duration: 400 }, // E5
-    { note: 493.88, duration: 200 }, // B4
-    { note: 523.25, duration: 200 }, // C5
-    { note: 587.33, duration: 400 }, // D5
-    { note: 523.25, duration: 200 }, // C5
-    { note: 493.88, duration: 200 }, // B4
-    { note: 440.00, duration: 400 }, // A4
-    { note: 440.00, duration: 200 }, // A4
-    { note: 523.25, duration: 200 }, // C5
-    { note: 659.25, duration: 400 }, // E5
-    { note: 587.33, duration: 200 }, // D5
-    { note: 523.25, duration: 200 }, // C5
-    { note: 493.88, duration: 600 }, // B4
-    { note: 523.25, duration: 200 }, // C5
-    { note: 587.33, duration: 400 }, // D5
-    { note: 659.25, duration: 400 }, // E5
-    { note: 523.25, duration: 400 }, // C5
-    { note: 440.00, duration: 400 }, // A4
-    { note: 440.00, duration: 400 }, // A4
-  ];
+  // Path to background music file (place your MP3 in the public folder)
+  private musicPath = '/music.mp3';
 
   private initAudioContext() {
     if (!this.audioContext) {
@@ -88,57 +66,26 @@ class SoundManager {
   startBackgroundMusic() {
     if (this.isMusicPlaying) return;
 
-    this.initAudioContext();
-    if (!this.audioContext) return;
+    if (!this.backgroundMusic) {
+      this.backgroundMusic = new Audio(this.musicPath);
+      this.backgroundMusic.loop = true;
+      this.backgroundMusic.volume = 0.3;
+    }
+
+    this.backgroundMusic.play().catch((error) => {
+      console.log('Music playback failed:', error);
+    });
 
     this.isMusicPlaying = true;
-    this.currentNoteIndex = 0;
-
-    this.playNextNote();
-  }
-
-  private playNextNote() {
-    if (!this.isMusicPlaying || !this.audioContext) return;
-
-    const currentNote = this.melody[this.currentNoteIndex];
-
-    const oscillator = this.audioContext.createOscillator();
-    const gainNode = this.audioContext.createGain();
-
-    oscillator.connect(gainNode);
-    gainNode.connect(this.audioContext.destination);
-
-    oscillator.frequency.value = currentNote.note;
-    oscillator.type = 'square';
-
-    gainNode.gain.setValueAtTime(0.08, this.audioContext.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + (currentNote.duration / 1000) * 0.8);
-
-    oscillator.start(this.audioContext.currentTime);
-    oscillator.stop(this.audioContext.currentTime + currentNote.duration / 1000);
-
-    this.currentNoteIndex = (this.currentNoteIndex + 1) % this.melody.length;
-
-    this.musicInterval = window.setTimeout(() => {
-      this.playNextNote();
-    }, currentNote.duration);
   }
 
   // Stop background music
   stopBackgroundMusic() {
-    this.isMusicPlaying = false;
-    if (this.musicInterval) {
-      clearTimeout(this.musicInterval);
-      this.musicInterval = null;
-    }
     if (this.backgroundMusic) {
-      this.backgroundMusic.stop();
-      this.backgroundMusic = null;
+      this.backgroundMusic.pause();
+      this.backgroundMusic.currentTime = 0;
     }
-    if (this.musicGain) {
-      this.musicGain.disconnect();
-      this.musicGain = null;
-    }
+    this.isMusicPlaying = false;
   }
 
   // Toggle music on/off

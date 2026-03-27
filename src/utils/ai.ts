@@ -302,7 +302,7 @@ const getSafeMoves = (state: GameState): Line[] => {
   return legal.filter(move => !createsThirdSide(state, move));
 };
 
-const greedyCaptureRun = (state: GameState): { state: GameState; boxesCaptured: number } => {
+const greedyCaptureRun = (state: GameState): { state: GameState; boxesCaptured: number; capturingPlayer: number } => {
   let currentState = state;
   let totalCaptured = 0;
   const maxIterations = 200;
@@ -331,7 +331,7 @@ const greedyCaptureRun = (state: GameState): { state: GameState; boxesCaptured: 
     iterations++;
   }
 
-  return { state: currentState, boxesCaptured: totalCaptured };
+  return { state: currentState, boxesCaptured: totalCaptured, capturingPlayer };
 };
 
 const opponentGreedyCaptureAfter = (state: GameState, move: Line): number => {
@@ -439,6 +439,7 @@ const rolloutEndgameMinimax = (
     if (legal.length === 0) break;
 
     const safe = getSafeMoves(currentState);
+    const isMyTurn = currentState.currentPlayer === originalPlayer;
 
     if (safe.length > 0) {
       let bestSafe = safe[0];
@@ -453,19 +454,25 @@ const rolloutEndgameMinimax = (
       currentState = makeMove(currentState, bestSafe);
     } else {
       let bestMove = legal[0];
-      let minOpponentGain = Infinity;
-      let minChainOpened = Infinity;
+      let bestMoveValue = isMyTurn ? -Infinity : Infinity;
 
       for (const m of legal) {
         const chainSize = estimateChainSizeOpened(currentState, m);
         const afterMove = makeMove(currentState, m);
-        const { boxesCaptured: oppGain } = greedyCaptureRun(afterMove);
+        const { boxesCaptured: nextPlayerGain } = greedyCaptureRun(afterMove);
 
-        if (chainSize < minChainOpened ||
-            (chainSize === minChainOpened && oppGain < minOpponentGain)) {
-          minChainOpened = chainSize;
-          minOpponentGain = oppGain;
-          bestMove = m;
+        const moveValue = isMyTurn ? -nextPlayerGain - chainSize : nextPlayerGain + chainSize;
+
+        if (isMyTurn) {
+          if (moveValue > bestMoveValue) {
+            bestMoveValue = moveValue;
+            bestMove = m;
+          }
+        } else {
+          if (moveValue < bestMoveValue) {
+            bestMoveValue = moveValue;
+            bestMove = m;
+          }
         }
       }
       currentState = makeMove(currentState, bestMove);
@@ -474,8 +481,13 @@ const rolloutEndgameMinimax = (
     currentDepth++;
   }
 
-  const { state: finalState } = greedyCaptureRun(currentState);
-  return getScoreDiff(finalState);
+  while (!currentState.gameOver) {
+    const { state: afterCapture, boxesCaptured } = greedyCaptureRun(currentState);
+    if (boxesCaptured === 0) break;
+    currentState = afterCapture;
+  }
+
+  return getScoreDiff(currentState);
 };
 
 const hardAI = (state: GameState): Line | null => {
@@ -524,11 +536,11 @@ const hardAI = (state: GameState): Line | null => {
     const chainSize = estimateChainSizeOpened(state, move);
     const oppCapture = opponentGreedyCaptureAfter(state, move);
 
-    const keepControlBonus = chainSize > 2 ? (chainSize - 2) : 0;
+    const smallChainBonus = chainSize <= 2 ? 3 : -chainSize;
 
     const rolloutValue = rolloutEndgameMinimax(state, move, depth, me);
 
-    const value = rolloutValue - oppCapture * 1.5 + keepControlBonus * 0.5;
+    const value = rolloutValue - oppCapture * 2 + smallChainBonus;
 
     if (value > bestValue) {
       bestValue = value;

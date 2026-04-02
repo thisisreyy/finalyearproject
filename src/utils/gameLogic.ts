@@ -89,7 +89,7 @@ const getBoxesCompletedByLine = (state: GameState, line: Line): Point[] => {
   return completedBoxes;
 };
 
-const isBoxComplete = (gridSize: number, lines: Map<string, number>, box: Point): boolean => {
+const isBoxComplete = (_gridSize: number, lines: Map<string, number>, box: Point): boolean => {
   const { row, col } = box;
 
   const topLine = lineToString({ from: { row, col }, to: { row, col: col + 1 } });

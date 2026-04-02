@@ -336,13 +336,6 @@ const greedyCaptureRun = (state: GameState): { state: GameState; boxesCaptured: 
   return { state: currentState, boxesCaptured: totalCaptured, capturingPlayer };
 };
 
-const opponentGreedyCaptureAfter = (state: GameState, move: Line): number => {
-  const s1 = makeMove(state, move);
-  if (s1.gameOver) return 0;
-  const { boxesCaptured } = greedyCaptureRun(s1);
-  return boxesCaptured;
-};
-
 const hardSafeHeuristic = (state: GameState, move: Line): number => {
   const adjacentBoxes = getAdjacentBoxes(state, move);
   let score = 0;

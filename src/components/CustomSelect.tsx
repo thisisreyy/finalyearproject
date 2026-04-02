@@ -1,15 +1,17 @@
 import { useState, useRef, useEffect } from 'react';
 import { ChevronDown } from 'lucide-react';
 
+type OptionValue = string | number | boolean;
+
 interface Option {
-  value: string | number;
+  value: OptionValue;
   label: string;
 }
 
 interface CustomSelectProps {
   options: Option[];
-  value: string | number;
-  onChange: (value: string | number) => void;
+  value: OptionValue;
+  onChange: (value: OptionValue) => void;
 }
 
 export default function CustomSelect({ options, value, onChange }: CustomSelectProps) {
@@ -47,7 +49,7 @@ export default function CustomSelect({ options, value, onChange }: CustomSelectP
         <div className="absolute z-50 w-full mt-2 bg-purple-950/95 border-2 border-pink-500/50 rounded-lg shadow-[0_0_30px_rgba(236,72,153,0.5)] overflow-hidden animate-slideDown backdrop-blur-sm">
           {options.map((option) => (
             <button
-              key={option.value}
+              key={String(option.value)}
               type="button"
               onClick={() => {
                 onChange(option.value);

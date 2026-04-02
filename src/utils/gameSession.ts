@@ -43,20 +43,25 @@ const deserializeGameState = (serialized: SerializedGameState): GameState => ({
 });
 
 export const saveGameSession = (settings: GameSettings, state: GameState): void => {
-  const session: SavedSession = {
-    settings,
-    state: serializeGameState(state),
-    savedAt: Date.now(),
-  };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  try {
+    const session: SavedSession = {
+      settings,
+      state: serializeGameState(state),
+      savedAt: Date.now(),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+  } catch {
+    // Storage might be full or unavailable - silently fail
+  }
 };
 
 export const loadActiveSession = (): { settings: GameSettings; state: GameState } | null => {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (!saved) return null;
-
   try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+
     const session: SavedSession = JSON.parse(saved);
+    if (!session.state || !session.settings) return null;
     if (session.state.gameOver) return null;
     return {
       settings: session.settings,
@@ -68,9 +73,17 @@ export const loadActiveSession = (): { settings: GameSettings; state: GameState 
 };
 
 export const clearCurrentSession = (): void => {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 };
 
 export const startNewSession = (): void => {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 };

@@ -1,18 +1,20 @@
 // Sound Manager for retro arcade-style game sounds
+interface WebkitWindow extends Window {
+  webkitAudioContext?: typeof AudioContext;
+}
+
 class SoundManager {
   private audioContext: AudioContext | null = null;
   private backgroundMusic: HTMLAudioElement | null = null;
-  private musicGain: GainNode | null = null;
   private isMusicEnabled = true;
   private isSfxEnabled = true;
   private isMusicPlaying = false;
-
-  // Path to background music file (place your MP3 in the public folder)
   private musicPath = '/music.mp3';
 
   private initAudioContext() {
     if (!this.audioContext) {
-      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const win = window as WebkitWindow;
+      this.audioContext = new (window.AudioContext || win.webkitAudioContext!)();
     }
   }
 

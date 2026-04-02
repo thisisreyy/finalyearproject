@@ -1,4 +1,4 @@
-import { GameState, Line, makeMove } from '../src/utils/gameLogic';
+import { GameState, Line } from '../src/utils/gameLogic';
 import { getNextAIMove, getAllAvailableLines } from './simulator';
 import { EndgameTestResult } from './types';
 
@@ -79,62 +79,6 @@ const measureChain = (state: GameState, boxRow: number, boxCol: number, visited:
   }
 
   return size;
-};
-
-const createEndgameState = (): GameState => {
-  const gridSize = 4;
-  const boxes: number[][] = [];
-  for (let i = 0; i < gridSize; i++) {
-    boxes.push(new Array(gridSize).fill(0));
-  }
-
-  const lines = new Map<string, number>();
-
-  for (let row = 0; row <= gridSize; row++) {
-    for (let col = 0; col < gridSize; col++) {
-      const lineStr = lineToString({ from: { row, col }, to: { row, col: col + 1 } });
-      lines.set(lineStr, 1);
-    }
-  }
-  for (let row = 0; row < gridSize; row++) {
-    for (let col = 0; col <= gridSize; col++) {
-      const lineStr = lineToString({ from: { row, col }, to: { row: row + 1, col } });
-      lines.set(lineStr, 1);
-    }
-  }
-
-  const smallChainLines = [
-    lineToString({ from: { row: 0, col: 0 }, to: { row: 1, col: 0 } }),
-    lineToString({ from: { row: 0, col: 1 }, to: { row: 1, col: 1 } }),
-  ];
-
-  const largeChainLines = [
-    lineToString({ from: { row: 2, col: 0 }, to: { row: 3, col: 0 } }),
-    lineToString({ from: { row: 2, col: 1 }, to: { row: 3, col: 1 } }),
-    lineToString({ from: { row: 2, col: 2 }, to: { row: 3, col: 2 } }),
-    lineToString({ from: { row: 2, col: 3 }, to: { row: 3, col: 3 } }),
-    lineToString({ from: { row: 2, col: 4 }, to: { row: 3, col: 4 } }),
-    lineToString({ from: { row: 3, col: 0 }, to: { row: 4, col: 0 } }),
-    lineToString({ from: { row: 3, col: 1 }, to: { row: 4, col: 1 } }),
-    lineToString({ from: { row: 3, col: 2 }, to: { row: 4, col: 2 } }),
-    lineToString({ from: { row: 3, col: 3 }, to: { row: 4, col: 3 } }),
-    lineToString({ from: { row: 3, col: 4 }, to: { row: 4, col: 4 } }),
-  ];
-
-  for (const line of [...smallChainLines, ...largeChainLines]) {
-    lines.delete(line);
-  }
-
-  return {
-    gridSize,
-    currentPlayer: 1,
-    boxes,
-    lines,
-    player1Score: 0,
-    player2Score: 0,
-    gameOver: false,
-    winner: 0,
-  };
 };
 
 const createSimpleEndgameState = (): GameState => {

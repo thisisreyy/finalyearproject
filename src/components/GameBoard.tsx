@@ -3,8 +3,8 @@ import { Home, RotateCcw, Settings } from 'lucide-react';
 import { GameSettings } from '../App';
 import { GameState, initializeGame, makeMove, Line, Point } from '../utils/gameLogic';
 import { getAIMove } from '../utils/ai';
-import PlayerAvatar from './PlayerAvatar';
 import WinScreen from './WinScreen';
+import SettingsModal from './SettingsModal';
 import { soundManager } from '../utils/soundManager';
 import { saveGameSession, startNewSession } from '../utils/gameSession';
 
@@ -25,6 +25,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const [showSettings, setShowSettings] = useState(false);
   const [isMusicEnabled, setIsMusicEnabled] = useState(() => soundManager.getMusicEnabled());
   const [isSfxEnabled, setIsSfxEnabled] = useState(() => soundManager.getSfxEnabled());
+  const [isAIThinking, setIsAIThinking] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const prevScoresRef = useRef({ player1: 0, player2: 0 });
 
@@ -73,7 +74,10 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   }, [gameState, settings]);
 
   useEffect(() => {
-    if (gameState.gameOver) return;
+    if (gameState.gameOver) {
+      setIsAIThinking(false);
+      return;
+    }
 
     const playerGoesFirst = settings.playerGoesFirst ?? true;
     const aiPlayer = playerGoesFirst ? 2 : 1;
@@ -89,20 +93,44 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
       }
 
       if (difficulty) {
-        const timeoutId = setTimeout(() => {
-          const aiMove = getAIMove(gameState, difficulty!);
-          if (aiMove) {
-            // Play sound for AI player
-            if (gameState.currentPlayer === 1) {
-              soundManager.playPlayer1Move();
-            } else {
-              soundManager.playPlayer2Move();
-            }
-            setGameState(prev => makeMove(prev, aiMove));
-          }
-        }, 600);
+        setIsAIThinking(true);
+        let cancelled = false;
 
-        return () => clearTimeout(timeoutId);
+        const computeAIMove = () => {
+          return new Promise<void>((resolve) => {
+            setTimeout(() => {
+              if (cancelled) {
+                resolve();
+                return;
+              }
+              const aiMove = getAIMove(gameState, difficulty!);
+              if (aiMove && !cancelled) {
+                if (gameState.currentPlayer === 1) {
+                  soundManager.playPlayer1Move();
+                } else {
+                  soundManager.playPlayer2Move();
+                }
+                setGameState(prev => makeMove(prev, aiMove));
+              }
+              setIsAIThinking(false);
+              resolve();
+            }, 400);
+          });
+        };
+
+        const aiTimeout = setTimeout(() => {
+          if (!cancelled) {
+            setIsAIThinking(false);
+          }
+        }, 5000);
+
+        computeAIMove();
+
+        return () => {
+          cancelled = true;
+          clearTimeout(aiTimeout);
+          setIsAIThinking(false);
+        };
       }
     }
   }, [gameState, settings.gameMode, settings.aiDifficulty, settings.ai1Difficulty, settings.ai2Difficulty, settings.playerGoesFirst]);
@@ -566,7 +594,11 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
               <div className={`pixel-text text-sm font-bold text-center ${
                 gameState.currentPlayer === 1 ? 'glow-text-orange' : 'glow-text-cyan'
               }`}>
-                {currentPlayerName}'s Turn
+                {isAIThinking ? (
+                  <span className="animate-pulse">{currentPlayerName} thinking...</span>
+                ) : (
+                  <span>{currentPlayerName}'s Turn</span>
+                )}
               </div>
             )}
           </div>
@@ -595,59 +627,13 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
       )}
 
       {showSettings && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-          <div className="neon-border arcade-screen rounded-2xl p-8 max-w-md w-full">
-            <h2 className="arcade-title text-xl md:text-2xl font-bold glow-text-pink mb-6 text-center">
-              SETTINGS
-            </h2>
-            <div className="space-y-6 mb-6">
-              <div className="flex items-center justify-between">
-                <label className="block glow-text-cyan text-[10px] pixel-text">
-                  Background Music (BGM)
-                </label>
-                <button
-                  onClick={() => handleMusicToggle(!isMusicEnabled)}
-                  className={`relative w-14 h-7 rounded-full transition-all ${
-                    isMusicEnabled
-                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.5)]'
-                      : 'bg-gray-600'
-                  }`}
-                >
-                  <div
-                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform ${
-                      isMusicEnabled ? 'translate-x-7' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-              <div className="flex items-center justify-between">
-                <label className="block glow-text-cyan text-[10px] pixel-text">
-                  Sound Effects (SFX)
-                </label>
-                <button
-                  onClick={() => handleSfxToggle(!isSfxEnabled)}
-                  className={`relative w-14 h-7 rounded-full transition-all ${
-                    isSfxEnabled
-                      ? 'bg-gradient-to-r from-green-500 to-green-600 shadow-[0_0_15px_rgba(34,197,94,0.5)]'
-                      : 'bg-gray-600'
-                  }`}
-                >
-                  <div
-                    className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform ${
-                      isSfxEnabled ? 'translate-x-7' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
-            <button
-              onClick={() => setShowSettings(false)}
-              className="w-full arcade-button bg-gradient-to-r from-pink-600 to-purple-600 hover:from-pink-500 hover:to-purple-500 text-white font-bold py-3 px-6 rounded-lg transition-all shadow-[0_0_20px_rgba(236,72,153,0.5)] text-[10px]"
-            >
-              CLOSE
-            </button>
-          </div>
-        </div>
+        <SettingsModal
+          isMusicEnabled={isMusicEnabled}
+          isSfxEnabled={isSfxEnabled}
+          onMusicToggle={handleMusicToggle}
+          onSfxToggle={handleSfxToggle}
+          onClose={() => setShowSettings(false)}
+        />
       )}
     </div>
   );

@@ -78,9 +78,7 @@ class SoundManager {
       this.backgroundMusic.volume = 0.3;
     }
 
-    this.backgroundMusic.play().catch((error) => {
-      console.log('Music playback failed:', error);
-    });
+    this.backgroundMusic.play().catch(() => {});
 
     this.isMusicPlaying = true;
   }

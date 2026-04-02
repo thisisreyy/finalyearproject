@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Home, RotateCcw, Settings } from 'lucide-react';
 import { GameSettings } from '../App';
 import { GameState, initializeGame, makeMove, Line, Point } from '../utils/gameLogic';
+import { lineToString } from '../utils/boxUtils';
 import { getAIMove } from '../utils/ai';
 import WinScreen from './WinScreen';
 import SettingsModal from './SettingsModal';
@@ -13,6 +14,9 @@ interface GameBoardProps {
   onBackToMenu: () => void;
   initialGameState?: GameState;
 }
+
+const AI_MOVE_DELAY_MS = 400;
+const AI_TIMEOUT_MS = 5000;
 
 export default function GameBoard({ settings, onBackToMenu, initialGameState }: GameBoardProps) {
   const [gameState, setGameState] = useState<GameState>(() =>
@@ -114,7 +118,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
               }
               setIsAIThinking(false);
               resolve();
-            }, 400);
+            }, AI_MOVE_DELAY_MS);
           });
         };
 
@@ -122,7 +126,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
           if (!cancelled) {
             setIsAIThinking(false);
           }
-        }, 5000);
+        }, AI_TIMEOUT_MS);
 
         computeAIMove();
 
@@ -221,12 +225,6 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const handleSfxToggle = (enabled: boolean) => {
     setIsSfxEnabled(enabled);
     soundManager.toggleSfxEnabled(enabled);
-  };
-
-  const lineToString = (line: Line): string => {
-    const from = line.from.row <= line.to.row && line.from.col <= line.to.col ? line.from : line.to;
-    const to = line.from.row <= line.to.row && line.from.col <= line.to.col ? line.to : line.from;
-    return `${from.row},${from.col}-${to.row},${to.col}`;
   };
 
   const isLineDrawn = (line: Line): boolean => {

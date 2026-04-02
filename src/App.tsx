@@ -50,15 +50,12 @@ function App() {
   const [savedSession, setSavedSession] = useState<{ settings: GameSettings; state: GameState } | null>(null);
 
   useEffect(() => {
-    const checkForSavedSession = async () => {
-      const session = await loadActiveSession();
-      if (session && !session.state.gameOver) {
-        setSavedSession(session);
-        setShowResumePrompt(true);
-      }
-      setIsLoading(false);
-    };
-    checkForSavedSession();
+    const session = loadActiveSession();
+    if (session && !session.state.gameOver) {
+      setSavedSession(session);
+      setShowResumePrompt(true);
+    }
+    setIsLoading(false);
   }, []);
 
   const handleResumeGame = () => {
@@ -71,8 +68,8 @@ function App() {
     }
   };
 
-  const handleStartFresh = async () => {
-    await clearCurrentSession();
+  const handleStartFresh = () => {
+    clearCurrentSession();
     setShowResumePrompt(false);
     setSavedSession(null);
   };
@@ -84,8 +81,8 @@ function App() {
     setGameStarted(true);
   };
 
-  const backToMenu = async () => {
-    await clearCurrentSession();
+  const backToMenu = () => {
+    clearCurrentSession();
     setRestoredGameState(undefined);
     setGameStarted(false);
   };

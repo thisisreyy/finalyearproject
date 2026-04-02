@@ -1,6 +1,7 @@
-import { supabase, getSessionId } from './supabase';
 import { GameState } from './gameLogic';
 import { GameSettings } from '../App';
+
+const STORAGE_KEY = 'dots_boxes_saved_game';
 
 interface SerializedGameState {
   gridSize: number;
@@ -14,13 +15,9 @@ interface SerializedGameState {
 }
 
 interface SavedSession {
-  id: string;
-  session_id: string;
-  game_settings: GameSettings;
-  game_state: SerializedGameState;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
+  settings: GameSettings;
+  state: SerializedGameState;
+  savedAt: number;
 }
 
 const serializeGameState = (state: GameState): SerializedGameState => ({
@@ -45,80 +42,35 @@ const deserializeGameState = (serialized: SerializedGameState): GameState => ({
   winner: serialized.winner,
 });
 
-let currentGameId: string | null = null;
-
-export const saveGameSession = async (
-  settings: GameSettings,
-  state: GameState
-): Promise<void> => {
-  const sessionId = getSessionId();
-  const serializedState = serializeGameState(state);
-
-  if (currentGameId) {
-    await supabase
-      .from('game_sessions')
-      .update({
-        game_state: serializedState,
-        is_active: !state.gameOver,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', currentGameId);
-  } else {
-    const { data } = await supabase
-      .from('game_sessions')
-      .insert({
-        session_id: sessionId,
-        game_settings: settings,
-        game_state: serializedState,
-        is_active: !state.gameOver,
-      })
-      .select('id')
-      .maybeSingle();
-
-    if (data) {
-      currentGameId = data.id;
-    }
-  }
+export const saveGameSession = (settings: GameSettings, state: GameState): void => {
+  const session: SavedSession = {
+    settings,
+    state: serializeGameState(state),
+    savedAt: Date.now(),
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
 };
 
-export const loadActiveSession = async (): Promise<{
-  settings: GameSettings;
-  state: GameState;
-} | null> => {
-  const sessionId = getSessionId();
+export const loadActiveSession = (): { settings: GameSettings; state: GameState } | null => {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (!saved) return null;
 
-  const { data } = await supabase
-    .from('game_sessions')
-    .select('*')
-    .eq('session_id', sessionId)
-    .eq('is_active', true)
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
-  if (!data) {
+  try {
+    const session: SavedSession = JSON.parse(saved);
+    if (session.state.gameOver) return null;
+    return {
+      settings: session.settings,
+      state: deserializeGameState(session.state),
+    };
+  } catch {
     return null;
   }
-
-  const session = data as SavedSession;
-  currentGameId = session.id;
-
-  return {
-    settings: session.game_settings,
-    state: deserializeGameState(session.game_state),
-  };
 };
 
-export const clearCurrentSession = async (): Promise<void> => {
-  if (currentGameId) {
-    await supabase
-      .from('game_sessions')
-      .update({ is_active: false })
-      .eq('id', currentGameId);
-    currentGameId = null;
-  }
+export const clearCurrentSession = (): void => {
+  localStorage.removeItem(STORAGE_KEY);
 };
 
 export const startNewSession = (): void => {
-  currentGameId = null;
+  localStorage.removeItem(STORAGE_KEY);
 };

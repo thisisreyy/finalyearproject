@@ -26,6 +26,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const [previousState, setPreviousState] = useState<GameState | null>(null);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const [showWinScreen, setShowWinScreen] = useState(false);
+  const [isEntering, setIsEntering] = useState(true);
   const [dragStart, setDragStart] = useState<Point | null>(null);
   const [dragEnd, setDragEnd] = useState<Point | null>(null);
   const [showSettings, setShowSettings] = useState(false);
@@ -64,6 +65,11 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const boardHeight = settings.gridSize * verticalSpacing + padding * 2;
 
   const hasMovesBeenMade = gameState.lines.size > 0;
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsEntering(false), 50);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (gameState.gameOver) {
@@ -552,7 +558,13 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const currentPlayerName = gameState.currentPlayer === 1 ? settings.player1Name : settings.player2Name;
 
   return (
-    <div className="h-screen arcade-bg flex flex-col overflow-hidden relative" ref={boardContainerRef} tabIndex={-1}>
+    <div
+      className={`h-screen arcade-bg flex flex-col overflow-hidden relative transition-all duration-500 ease-out ${
+        isEntering ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
+      }`}
+      ref={boardContainerRef}
+      tabIndex={-1}
+    >
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="particle particle-1"></div>
         <div className="particle particle-2"></div>

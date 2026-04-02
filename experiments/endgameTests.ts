@@ -1,31 +1,11 @@
-import { GameState, Line } from '../src/utils/gameLogic';
+import { GameState, Line, Point } from '../src/utils/gameLogic';
+import { lineToString, countBoxSides } from '../src/utils/boxUtils';
 import { getNextAIMove, getAllAvailableLines } from './simulator';
 import { EndgameTestResult } from './types';
 
-const lineToString = (line: Line): string => {
-  const from = line.from.row <= line.to.row && line.from.col <= line.to.col ? line.from : line.to;
-  const to = line.from.row <= line.to.row && line.from.col <= line.to.col ? line.to : line.from;
-  return `${from.row},${from.col}-${to.row},${to.col}`;
-};
-
-const countBoxSides = (state: GameState, boxRow: number, boxCol: number): number => {
-  let count = 0;
-  const topLine = lineToString({ from: { row: boxRow, col: boxCol }, to: { row: boxRow, col: boxCol + 1 } });
-  const bottomLine = lineToString({ from: { row: boxRow + 1, col: boxCol }, to: { row: boxRow + 1, col: boxCol + 1 } });
-  const leftLine = lineToString({ from: { row: boxRow, col: boxCol }, to: { row: boxRow + 1, col: boxCol } });
-  const rightLine = lineToString({ from: { row: boxRow, col: boxCol + 1 }, to: { row: boxRow + 1, col: boxCol + 1 } });
-
-  if (state.lines.has(topLine)) count++;
-  if (state.lines.has(bottomLine)) count++;
-  if (state.lines.has(leftLine)) count++;
-  if (state.lines.has(rightLine)) count++;
-
-  return count;
-};
-
 const getChainSizeFromMove = (state: GameState, move: Line): number => {
   const isHorizontal = move.from.row === move.to.row;
-  const adjacentBoxes: { row: number; col: number }[] = [];
+  const adjacentBoxes: Point[] = [];
 
   if (isHorizontal) {
     const row = move.from.row;
@@ -41,7 +21,7 @@ const getChainSizeFromMove = (state: GameState, move: Line): number => {
 
   let maxChainSize = 0;
   for (const box of adjacentBoxes) {
-    if (countBoxSides(state, box.row, box.col) === 2) {
+    if (countBoxSides(state, box) === 2) {
       const visited = new Set<string>();
       const chainSize = measureChain(state, box.row, box.col, visited);
       maxChainSize = Math.max(maxChainSize, chainSize);
@@ -55,7 +35,7 @@ const measureChain = (state: GameState, boxRow: number, boxCol: number, visited:
   const key = `${boxRow},${boxCol}`;
   if (visited.has(key)) return 0;
 
-  const sides = countBoxSides(state, boxRow, boxCol);
+  const sides = countBoxSides(state, { row: boxRow, col: boxCol });
   if (sides < 2) return 0;
 
   visited.add(key);
@@ -73,7 +53,7 @@ const measureChain = (state: GameState, boxRow: number, boxCol: number, visited:
         neighbor.col < 0 || neighbor.col >= state.gridSize) {
       continue;
     }
-    if (countBoxSides(state, neighbor.row, neighbor.col) >= 2) {
+    if (countBoxSides(state, neighbor) >= 2) {
       size += measureChain(state, neighbor.row, neighbor.col, visited);
     }
   }

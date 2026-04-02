@@ -7,7 +7,6 @@ export type AIStrategyType =
   | 'medium'
   | 'hard'
   | 'minimax'
-  | 'mcts'
   | 'alphabeta';
 
 export interface AIStrategy {

@@ -1,3 +1,5 @@
+import { lineToString } from './boxUtils';
+
 export interface Point {
   row: number;
   col: number;
@@ -37,12 +39,6 @@ export const initializeGame = (gridSize: number): GameState => {
   };
 };
 
-const lineToString = (line: Line): string => {
-  const from = line.from.row <= line.to.row && line.from.col <= line.to.col ? line.from : line.to;
-  const to = line.from.row <= line.to.row && line.from.col <= line.to.col ? line.to : line.from;
-  return `${from.row},${from.col}-${to.row},${to.col}`;
-};
-
 const getBoxesCompletedByLine = (state: GameState, line: Line): Point[] => {
   const completedBoxes: Point[] = [];
   const newLines = new Map(state.lines);
@@ -56,14 +52,14 @@ const getBoxesCompletedByLine = (state: GameState, line: Line): Point[] => {
 
     if (row > 0) {
       const box = { row: row - 1, col };
-      if (isBoxComplete(state.gridSize, newLines, box)) {
+      if (isBoxComplete(newLines, box)) {
         completedBoxes.push(box);
       }
     }
 
     if (row < state.gridSize) {
       const box = { row, col };
-      if (isBoxComplete(state.gridSize, newLines, box)) {
+      if (isBoxComplete(newLines, box)) {
         completedBoxes.push(box);
       }
     }
@@ -73,14 +69,14 @@ const getBoxesCompletedByLine = (state: GameState, line: Line): Point[] => {
 
     if (col > 0) {
       const box = { row, col: col - 1 };
-      if (isBoxComplete(state.gridSize, newLines, box)) {
+      if (isBoxComplete(newLines, box)) {
         completedBoxes.push(box);
       }
     }
 
     if (col < state.gridSize) {
       const box = { row, col };
-      if (isBoxComplete(state.gridSize, newLines, box)) {
+      if (isBoxComplete(newLines, box)) {
         completedBoxes.push(box);
       }
     }
@@ -89,7 +85,7 @@ const getBoxesCompletedByLine = (state: GameState, line: Line): Point[] => {
   return completedBoxes;
 };
 
-const isBoxComplete = (_gridSize: number, lines: Map<string, number>, box: Point): boolean => {
+const isBoxComplete = (lines: Map<string, number>, box: Point): boolean => {
   const { row, col } = box;
 
   const topLine = lineToString({ from: { row, col }, to: { row, col: col + 1 } });

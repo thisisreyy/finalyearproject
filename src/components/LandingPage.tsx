@@ -25,7 +25,12 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   const [isSfxEnabled, setIsSfxEnabled] = useState(true);
 
   useEffect(() => {
-    soundManager.startBackgroundMusic();
+    const startMusic = () => {
+      soundManager.startBackgroundMusic();
+      document.removeEventListener('click', startMusic);
+    };
+    document.addEventListener('click', startMusic);
+    return () => document.removeEventListener('click', startMusic);
   }, []);
 
   const handleStartGame = () => {

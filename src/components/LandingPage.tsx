@@ -34,8 +34,8 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
   }, []);
 
   const handleStartGame = () => {
-    let p1Name = player1Name;
-    let p2Name = player2Name;
+    let p1Name = player1Name.trim() || 'Player 1';
+    let p2Name = player2Name.trim() || 'Player 2';
 
     if (gameMode === 'ava') {
       p1Name = getAIName(ai1Difficulty);
@@ -74,6 +74,12 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
     { value: 'medium', label: 'Maurice (Medium)' },
     { value: 'hard', label: 'Harry (Hard)' },
   ];
+
+  const difficultyDescriptions: Record<string, string> = {
+    easy: 'Casual play. Makes mistakes often.',
+    medium: 'Solid strategy. Avoids obvious traps.',
+    hard: 'Expert level. Plans many moves ahead.',
+  };
 
   const gridSizeOptions = [
     { value: 3, label: '3x3' },
@@ -288,6 +294,9 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
                         value={aiDifficulty}
                         onChange={(value) => setAIDifficulty(value as AIDifficulty)}
                       />
+                      <p className="text-gray-400 text-[7px] pixel-text mt-1 text-center leading-relaxed">
+                        {difficultyDescriptions[aiDifficulty]}
+                      </p>
                     </div>
                     <div className="flex flex-col items-center min-w-[120px]">
                       <label className="block text-yellow-300 text-[8px] mb-1 pixel-text">First Move</label>
@@ -311,6 +320,9 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
                         value={ai1Difficulty}
                         onChange={(value) => setAI1Difficulty(value as AIDifficulty)}
                       />
+                      <p className="text-gray-400 text-[7px] pixel-text mt-1 text-center leading-relaxed">
+                        {difficultyDescriptions[ai1Difficulty]}
+                      </p>
                     </div>
                     <div className="flex flex-col items-center min-w-[120px]">
                       <label className="block text-cyan-300 text-[8px] mb-1 pixel-text">AI 2</label>
@@ -319,6 +331,9 @@ export default function LandingPage({ onStartGame }: LandingPageProps) {
                         value={ai2Difficulty}
                         onChange={(value) => setAI2Difficulty(value as AIDifficulty)}
                       />
+                      <p className="text-gray-400 text-[7px] pixel-text mt-1 text-center leading-relaxed">
+                        {difficultyDescriptions[ai2Difficulty]}
+                      </p>
                     </div>
                   </>
                 )}

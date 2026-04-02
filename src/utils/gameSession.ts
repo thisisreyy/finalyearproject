@@ -12,6 +12,8 @@ interface SerializedGameState {
   player2Score: number;
   gameOver: boolean;
   winner: number;
+  lastMove: string | null;
+  newlyCapturedBoxes: { row: number; col: number }[];
 }
 
 interface SavedSession {
@@ -29,6 +31,8 @@ const serializeGameState = (state: GameState): SerializedGameState => ({
   player2Score: state.player2Score,
   gameOver: state.gameOver,
   winner: state.winner,
+  lastMove: state.lastMove,
+  newlyCapturedBoxes: state.newlyCapturedBoxes,
 });
 
 const deserializeGameState = (serialized: SerializedGameState): GameState => ({
@@ -40,6 +44,8 @@ const deserializeGameState = (serialized: SerializedGameState): GameState => ({
   player2Score: serialized.player2Score,
   gameOver: serialized.gameOver,
   winner: serialized.winner,
+  lastMove: serialized.lastMove ?? null,
+  newlyCapturedBoxes: serialized.newlyCapturedBoxes ?? [],
 });
 
 export const saveGameSession = (settings: GameSettings, state: GameState): void => {

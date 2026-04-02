@@ -3,13 +3,35 @@ interface WebkitWindow extends Window {
   webkitAudioContext?: typeof AudioContext;
 }
 
+const AUDIO_SETTINGS_KEY = 'dots_boxes_audio_settings';
+
+const loadAudioSettings = (): { music: boolean; sfx: boolean } => {
+  try {
+    const saved = localStorage.getItem(AUDIO_SETTINGS_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch {}
+  return { music: true, sfx: true };
+};
+
+const saveAudioSettings = (music: boolean, sfx: boolean) => {
+  try {
+    localStorage.setItem(AUDIO_SETTINGS_KEY, JSON.stringify({ music, sfx }));
+  } catch {}
+};
+
 class SoundManager {
   private audioContext: AudioContext | null = null;
   private backgroundMusic: HTMLAudioElement | null = null;
-  private isMusicEnabled = true;
-  private isSfxEnabled = true;
+  private isMusicEnabled: boolean;
+  private isSfxEnabled: boolean;
   private isMusicPlaying = false;
   private musicPath = '/music.mp3';
+
+  constructor() {
+    const settings = loadAudioSettings();
+    this.isMusicEnabled = settings.music;
+    this.isSfxEnabled = settings.sfx;
+  }
 
   private initAudioContext() {
     if (!this.audioContext) {
@@ -51,11 +73,11 @@ class SoundManager {
     this.playBeep(783.99, 100, 'square', 0.2); // G5
   }
 
-  // Box capture sound - ascending notes
   playBoxCapture() {
-    this.playBeep(659.25, 80, 'sine', 0.25); // E5
-    setTimeout(() => this.playBeep(783.99, 80, 'sine', 0.25), 80); // G5
-    setTimeout(() => this.playBeep(987.77, 120, 'sine', 0.25), 160); // B5
+    this.playBeep(523.25, 60, 'sine', 0.3);
+    setTimeout(() => this.playBeep(659.25, 60, 'sine', 0.3), 60);
+    setTimeout(() => this.playBeep(783.99, 60, 'sine', 0.3), 120);
+    setTimeout(() => this.playBeep(1046.50, 200, 'sine', 0.35), 180);
   }
 
   // Game over sound - descending victory fanfare
@@ -95,6 +117,7 @@ class SoundManager {
   // Toggle music on/off
   toggleMusicEnabled(enabled: boolean) {
     this.isMusicEnabled = enabled;
+    saveAudioSettings(this.isMusicEnabled, this.isSfxEnabled);
     if (enabled) {
       this.startBackgroundMusic();
     } else {
@@ -102,9 +125,9 @@ class SoundManager {
     }
   }
 
-  // Toggle SFX on/off
   toggleSfxEnabled(enabled: boolean) {
     this.isSfxEnabled = enabled;
+    saveAudioSettings(this.isMusicEnabled, this.isSfxEnabled);
   }
 
   getMusicEnabled() {

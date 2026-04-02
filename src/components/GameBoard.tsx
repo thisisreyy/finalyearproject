@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Home, RotateCcw, Settings } from 'lucide-react';
+import { Home, RotateCcw, Settings, Undo2 } from 'lucide-react';
 import { GameSettings } from '../App';
 import { GameState, initializeGame, makeMove, Line, Point } from '../utils/gameLogic';
 import { lineToString } from '../utils/boxUtils';
 import { getAIMove } from '../utils/ai';
 import WinScreen from './WinScreen';
 import SettingsModal from './SettingsModal';
+import ConfirmDialog from './ConfirmDialog';
 import { soundManager } from '../utils/soundManager';
 import { saveGameSession, startNewSession } from '../utils/gameSession';
 
@@ -22,6 +23,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const [gameState, setGameState] = useState<GameState>(() =>
     initialGameState || initializeGame(settings.gridSize)
   );
+  const [previousState, setPreviousState] = useState<GameState | null>(null);
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const [showWinScreen, setShowWinScreen] = useState(false);
   const [dragStart, setDragStart] = useState<Point | null>(null);
@@ -30,8 +32,12 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const [isMusicEnabled, setIsMusicEnabled] = useState(() => soundManager.getMusicEnabled());
   const [isSfxEnabled, setIsSfxEnabled] = useState(() => soundManager.getSfxEnabled());
   const [isAIThinking, setIsAIThinking] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<'reset' | 'menu' | null>(null);
+  const [focusedDot, setFocusedDot] = useState<Point | null>(null);
+  const [keyboardAnchor, setKeyboardAnchor] = useState<Point | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const prevScoresRef = useRef({ player1: 0, player2: 0 });
+  const boardContainerRef = useRef<HTMLDivElement>(null);
 
   const getDotSize = () => {
     if (settings.gridSize <= 5) return 10;
@@ -57,6 +63,8 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const boardWidth = settings.gridSize * horizontalSpacing + padding * 2;
   const boardHeight = settings.gridSize * verticalSpacing + padding * 2;
 
+  const hasMovesBeenMade = gameState.lines.size > 0;
+
   useEffect(() => {
     if (gameState.gameOver) {
       soundManager.playGameOver();
@@ -64,7 +72,6 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
     }
   }, [gameState.gameOver]);
 
-  // Detect box captures and play sound
   useEffect(() => {
     const prevScores = prevScoresRef.current;
     if (gameState.player1Score > prevScores.player1 || gameState.player2Score > prevScores.player2) {
@@ -114,7 +121,10 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
                 } else {
                   soundManager.playPlayer2Move();
                 }
-                setGameState(prev => makeMove(prev, aiMove));
+                setGameState(prev => {
+                  setPreviousState(prev);
+                  return makeMove(prev, aiMove);
+                });
               }
               setIsAIThinking(false);
               resolve();
@@ -154,16 +164,25 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
       return;
     }
 
-    // Play sound for current player
     if (gameState.currentPlayer === 1) {
       soundManager.playPlayer1Move();
     } else {
       soundManager.playPlayer2Move();
     }
 
+    setPreviousState(gameState);
     const newState = makeMove(gameState, line);
     setGameState(newState);
   };
+
+  const handleUndo = () => {
+    if (!previousState || isAITurnNow() || gameState.gameOver) return;
+    setGameState(previousState);
+    setPreviousState(null);
+    setShowWinScreen(false);
+  };
+
+  const canUndo = previousState !== null && !isAITurnNow() && !gameState.gameOver && settings.gameMode === 'pvp';
 
   const handleDotMouseDown = (point: Point) => {
     if (gameState.gameOver || isAITurnNow()) return;
@@ -210,11 +229,34 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
     }
   };
 
-  const handleReset = () => {
+  const handleResetClick = () => {
+    if (hasMovesBeenMade && !gameState.gameOver) {
+      setConfirmAction('reset');
+    } else {
+      executeReset();
+    }
+  };
+
+  const handleMenuClick = () => {
+    if (hasMovesBeenMade && !gameState.gameOver) {
+      setConfirmAction('menu');
+    } else {
+      onBackToMenu();
+    }
+  };
+
+  const executeReset = () => {
     startNewSession();
     setGameState(initializeGame(settings.gridSize));
+    setPreviousState(null);
     setShowWinScreen(false);
     prevScoresRef.current = { player1: 0, player2: 0 };
+    setConfirmAction(null);
+  };
+
+  const executeMenu = () => {
+    setConfirmAction(null);
+    onBackToMenu();
   };
 
   const handleMusicToggle = (enabled: boolean) => {
@@ -239,6 +281,79 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
     return player === 1 ? '#f97316' : '#06b6d4';
   };
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (showSettings || showWinScreen || confirmAction) return;
+      if (gameState.gameOver || isAITurnNow()) return;
+
+      const maxIdx = settings.gridSize;
+
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
+        setFocusedDot(prev => {
+          const current = prev || { row: 0, col: 0 };
+          let newRow = current.row;
+          let newCol = current.col;
+
+          if (e.key === 'ArrowUp') newRow = Math.max(0, current.row - 1);
+          if (e.key === 'ArrowDown') newRow = Math.min(maxIdx, current.row + 1);
+          if (e.key === 'ArrowLeft') newCol = Math.max(0, current.col - 1);
+          if (e.key === 'ArrowRight') newCol = Math.min(maxIdx, current.col + 1);
+
+          if (keyboardAnchor) {
+            const line = createLineFromPoints(keyboardAnchor, { row: newRow, col: newCol });
+            if (line && isValidLine(line) && !isLineDrawn(line)) {
+              handleLineClick(line);
+              setKeyboardAnchor(null);
+              return { row: newRow, col: newCol };
+            }
+          }
+
+          return { row: newRow, col: newCol };
+        });
+      }
+
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!focusedDot) {
+          setFocusedDot({ row: 0, col: 0 });
+          return;
+        }
+
+        if (!keyboardAnchor) {
+          setKeyboardAnchor(focusedDot);
+        } else {
+          const line = createLineFromPoints(keyboardAnchor, focusedDot);
+          if (line && isValidLine(line) && !isLineDrawn(line)) {
+            handleLineClick(line);
+          }
+          setKeyboardAnchor(null);
+        }
+      }
+
+      if (e.key === 'Escape') {
+        setKeyboardAnchor(null);
+        setFocusedDot(null);
+      }
+
+      if (e.key === 'z' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (canUndo) handleUndo();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [focusedDot, keyboardAnchor, gameState, showSettings, showWinScreen, confirmAction, canUndo, settings.gridSize]);
+
+  const isLastMove = (lineStr: string): boolean => {
+    return gameState.lastMove === lineStr;
+  };
+
+  const isNewlyCaptured = (row: number, col: number): boolean => {
+    return gameState.newlyCapturedBoxes.some(b => b.row === row && b.col === col);
+  };
+
   const renderDots = () => {
     const dots = [];
     for (let row = 0; row <= settings.gridSize; row++) {
@@ -246,23 +361,39 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
         const x = padding + col * horizontalSpacing;
         const y = padding + row * verticalSpacing;
         const point = { row, col };
+        const isFocused = focusedDot?.row === row && focusedDot?.col === col;
+        const isAnchor = keyboardAnchor?.row === row && keyboardAnchor?.col === col;
         dots.push(
           <g key={`dot-${row}-${col}`}>
             <circle
               cx={x}
               cy={y}
               r={dotSize + 4}
-              fill="rgba(6, 182, 212, 0.2)"
+              fill={isAnchor ? 'rgba(253, 224, 71, 0.4)' : 'rgba(6, 182, 212, 0.2)'}
               filter="blur(4px)"
             />
+            {isFocused && (
+              <circle
+                cx={x}
+                cy={y}
+                r={dotSize + 8}
+                fill="none"
+                stroke="#fde047"
+                strokeWidth={2}
+                opacity={0.8}
+                style={{ filter: 'drop-shadow(0 0 6px rgba(253, 224, 71, 0.8))' }}
+              />
+            )}
             <circle
               cx={x}
               cy={y}
               r={dotSize}
-              fill="#06b6d4"
+              fill={isAnchor ? '#fde047' : '#06b6d4'}
               className="cursor-pointer hover:fill-cyan-300 transition-colors"
               style={{
-                filter: 'drop-shadow(0 0 8px rgba(6, 182, 212, 0.8))'
+                filter: isAnchor
+                  ? 'drop-shadow(0 0 12px rgba(253, 224, 71, 0.9))'
+                  : 'drop-shadow(0 0 8px rgba(6, 182, 212, 0.8))'
               }}
               onMouseDown={() => handleDotMouseDown(point)}
               onMouseEnter={() => handleDotMouseEnter(point)}
@@ -274,145 +405,89 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
     return dots;
   };
 
+  const renderDrawnLine = (key: string, x1: number, y1: number, x2: number, y2: number, color: string, isLast: boolean) => {
+    return (
+      <g key={key}>
+        <line
+          x1={x1} y1={y1} x2={x2} y2={y2}
+          stroke={color}
+          strokeWidth={12}
+          strokeLinecap="round"
+          opacity={0.3}
+          filter="blur(6px)"
+        />
+        <line
+          x1={x1} y1={y1} x2={x2} y2={y2}
+          stroke={isLast ? '#fde047' : color}
+          strokeWidth={6}
+          strokeLinecap="round"
+          className={isLast ? 'animate-lastMovePulse' : ''}
+          style={{
+            filter: isLast
+              ? 'drop-shadow(0 0 12px rgba(253, 224, 71, 0.9)) drop-shadow(0 0 6px rgba(253, 224, 71, 0.6))'
+              : `drop-shadow(0 0 8px ${color}) drop-shadow(0 0 4px ${color})`
+          }}
+        />
+      </g>
+    );
+  };
+
+  const renderUndrawnLine = (key: string, x1: number, y1: number, x2: number, y2: number, line: Line, lineStr: string) => {
+    const isHovered = hoveredLine === lineStr;
+    return (
+      <line
+        key={key}
+        x1={x1} y1={y1} x2={x2} y2={y2}
+        stroke={isHovered ? '#fde047' : 'transparent'}
+        strokeWidth={10}
+        strokeLinecap="round"
+        className="cursor-pointer transition-all"
+        opacity={isHovered ? 0.6 : 0}
+        onClick={() => handleLineClick(line)}
+        onMouseEnter={() => setHoveredLine(lineStr)}
+        onMouseLeave={() => setHoveredLine(null)}
+        style={isHovered ? { filter: 'drop-shadow(0 0 6px rgba(253, 224, 71, 0.8))' } : {}}
+      />
+    );
+  };
+
   const renderLines = () => {
     const lines = [];
 
     for (let row = 0; row <= settings.gridSize; row++) {
       for (let col = 0; col < settings.gridSize; col++) {
-        const line: Line = {
-          from: { row, col },
-          to: { row, col: col + 1 },
-        };
+        const line: Line = { from: { row, col }, to: { row, col: col + 1 } };
         const lineStr = lineToString(line);
         const isDrawn = isLineDrawn(line);
         const owner = getLineOwner(line);
-        const isHovered = hoveredLine === lineStr;
-
         const x1 = padding + col * horizontalSpacing;
         const y1 = padding + row * verticalSpacing;
         const x2 = padding + (col + 1) * horizontalSpacing;
-        const y2 = padding + row * verticalSpacing;
+        const y2 = y1;
 
         if (isDrawn && owner) {
-          const color = getPlayerColor(owner);
-          lines.push(
-            <g key={`h-line-${row}-${col}`}>
-              <line
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={color}
-                strokeWidth={12}
-                strokeLinecap="round"
-                opacity={0.3}
-                filter="blur(6px)"
-              />
-              <line
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={color}
-                strokeWidth={6}
-                strokeLinecap="round"
-                style={{
-                  filter: `drop-shadow(0 0 8px ${color}) drop-shadow(0 0 4px ${color})`
-                }}
-              />
-            </g>
-          );
+          lines.push(renderDrawnLine(`h-line-${row}-${col}`, x1, y1, x2, y2, getPlayerColor(owner), isLastMove(lineStr)));
         } else {
-          lines.push(
-            <line
-              key={`h-line-${row}-${col}`}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke={isHovered ? '#fde047' : 'transparent'}
-              strokeWidth={10}
-              strokeLinecap="round"
-              className="cursor-pointer transition-all"
-              opacity={isHovered ? 0.6 : 0}
-              onClick={() => handleLineClick(line)}
-              onMouseEnter={() => setHoveredLine(lineStr)}
-              onMouseLeave={() => setHoveredLine(null)}
-              style={isHovered ? {
-                filter: 'drop-shadow(0 0 6px rgba(253, 224, 71, 0.8))'
-              } : {}}
-            />
-          );
+          lines.push(renderUndrawnLine(`h-line-${row}-${col}`, x1, y1, x2, y2, line, lineStr));
         }
       }
     }
 
     for (let row = 0; row < settings.gridSize; row++) {
       for (let col = 0; col <= settings.gridSize; col++) {
-        const line: Line = {
-          from: { row, col },
-          to: { row: row + 1, col },
-        };
+        const line: Line = { from: { row, col }, to: { row: row + 1, col } };
         const lineStr = lineToString(line);
         const isDrawn = isLineDrawn(line);
         const owner = getLineOwner(line);
-        const isHovered = hoveredLine === lineStr;
-
         const x1 = padding + col * horizontalSpacing;
         const y1 = padding + row * verticalSpacing;
-        const x2 = padding + col * horizontalSpacing;
+        const x2 = x1;
         const y2 = padding + (row + 1) * verticalSpacing;
 
         if (isDrawn && owner) {
-          const color = getPlayerColor(owner);
-          lines.push(
-            <g key={`v-line-${row}-${col}`}>
-              <line
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={color}
-                strokeWidth={12}
-                strokeLinecap="round"
-                opacity={0.3}
-                filter="blur(6px)"
-              />
-              <line
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={color}
-                strokeWidth={6}
-                strokeLinecap="round"
-                style={{
-                  filter: `drop-shadow(0 0 8px ${color}) drop-shadow(0 0 4px ${color})`
-                }}
-              />
-            </g>
-          );
+          lines.push(renderDrawnLine(`v-line-${row}-${col}`, x1, y1, x2, y2, getPlayerColor(owner), isLastMove(lineStr)));
         } else {
-          lines.push(
-            <line
-              key={`v-line-${row}-${col}`}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke={isHovered ? '#fde047' : 'transparent'}
-              strokeWidth={10}
-              strokeLinecap="round"
-              className="cursor-pointer transition-all"
-              opacity={isHovered ? 0.6 : 0}
-              onClick={() => handleLineClick(line)}
-              onMouseEnter={() => setHoveredLine(lineStr)}
-              onMouseLeave={() => setHoveredLine(null)}
-              style={isHovered ? {
-                filter: 'drop-shadow(0 0 6px rgba(253, 224, 71, 0.8))'
-              } : {}}
-            />
-          );
+          lines.push(renderUndrawnLine(`v-line-${row}-${col}`, x1, y1, x2, y2, line, lineStr));
         }
       }
     }
@@ -429,19 +504,14 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
       lines.push(
         <g key="drag-preview">
           <line
-            x1={startX}
-            y1={startY}
-            x2={endX}
-            y2={endY}
+            x1={startX} y1={startY} x2={endX} y2={endY}
             stroke={color}
             strokeWidth={6}
             strokeLinecap="round"
             opacity={0.8}
             strokeDasharray="8,4"
             className="pointer-events-none"
-            style={{
-              filter: `drop-shadow(0 0 6px ${color})`
-            }}
+            style={{ filter: `drop-shadow(0 0 6px ${color})` }}
           />
         </g>
       );
@@ -461,29 +531,28 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
           const width = horizontalSpacing - dotSize * 2;
           const height = verticalSpacing - dotSize * 2;
           const color = owner === 1 ? '#f97316' : '#06b6d4';
+          const justCaptured = isNewlyCaptured(row, col);
 
           boxes.push(
-            <g key={`box-${row}-${col}`} className="animate-fadeIn">
+            <g key={`box-${row}-${col}`} className={justCaptured ? 'animate-boxCapture' : 'animate-fadeIn'}>
+              <rect x={x} y={y} width={width} height={height} fill={color} opacity={0.15} filter="blur(4px)" />
               <rect
-                x={x}
-                y={y}
-                width={width}
-                height={height}
+                x={x} y={y} width={width} height={height}
                 fill={color}
-                opacity={0.15}
-                filter="blur(4px)"
+                opacity={justCaptured ? 0.6 : 0.4}
+                style={{ filter: `drop-shadow(0 0 ${justCaptured ? '20px' : '10px'} ${color})` }}
               />
-              <rect
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                fill={color}
-                opacity={0.4}
-                style={{
-                  filter: `drop-shadow(0 0 10px ${color})`
-                }}
-              />
+              {justCaptured && (
+                <rect
+                  x={x - 2} y={y - 2} width={width + 4} height={height + 4}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth={2}
+                  opacity={0.8}
+                  rx={4}
+                  style={{ filter: `drop-shadow(0 0 8px ${color})` }}
+                />
+              )}
             </g>
           );
         }
@@ -495,7 +564,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
   const currentPlayerName = gameState.currentPlayer === 1 ? settings.player1Name : settings.player2Name;
 
   return (
-    <div className="h-screen arcade-bg flex flex-col overflow-hidden relative">
+    <div className="h-screen arcade-bg flex flex-col overflow-hidden relative" ref={boardContainerRef} tabIndex={-1}>
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="particle particle-1"></div>
         <div className="particle particle-2"></div>
@@ -510,7 +579,7 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
       <div className="px-6 py-4 flex items-center justify-between relative z-10">
         <div className="flex items-center gap-2">
           <button
-            onClick={onBackToMenu}
+            onClick={handleMenuClick}
             className="flex items-center gap-2 px-4 py-2 bg-cyan-500/80 hover:bg-cyan-400 text-white rounded-xl transition-all shadow-lg hover:shadow-cyan-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
           >
             <Home size={16} />
@@ -544,13 +613,25 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
           </div>
         </div>
 
-        <button
-          onClick={handleReset}
-          className="flex items-center gap-2 px-4 py-2 bg-pink-500/80 hover:bg-pink-400 text-white rounded-xl transition-all shadow-lg hover:shadow-pink-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
-        >
-          <RotateCcw size={16} />
-          Reset
-        </button>
+        <div className="flex items-center gap-2">
+          {canUndo && (
+            <button
+              onClick={handleUndo}
+              className="flex items-center gap-2 px-4 py-2 bg-yellow-500/80 hover:bg-yellow-400 text-white rounded-xl transition-all shadow-lg hover:shadow-yellow-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+              title="Undo (Ctrl+Z)"
+            >
+              <Undo2 size={16} />
+              Undo
+            </button>
+          )}
+          <button
+            onClick={handleResetClick}
+            className="flex items-center gap-2 px-4 py-2 bg-pink-500/80 hover:bg-pink-400 text-white rounded-xl transition-all shadow-lg hover:shadow-pink-500/50 hover:scale-105 pixel-text text-xs backdrop-blur-sm"
+          >
+            <RotateCcw size={16} />
+            Reset
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 flex items-center justify-center px-6 py-4 min-h-0 relative z-10 overflow-auto">
@@ -599,6 +680,11 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
                 )}
               </div>
             )}
+            {focusedDot && !gameState.gameOver && !isAITurnNow() && (
+              <div className="pixel-text text-[8px] text-gray-400 text-center">
+                {keyboardAnchor ? 'Arrow to connect, Esc to cancel' : 'Enter to select dot, Arrows to move'}
+              </div>
+            )}
           </div>
 
           <div className={`arcade-btn-round flex items-center justify-center ${
@@ -619,7 +705,10 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
           player2Name={settings.player2Name}
           player1Score={gameState.player1Score}
           player2Score={gameState.player2Score}
-          onPlayAgain={handleReset}
+          onPlayAgain={() => {
+            executeReset();
+            setShowWinScreen(false);
+          }}
           onBackToMenu={onBackToMenu}
         />
       )}
@@ -631,6 +720,28 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
           onMusicToggle={handleMusicToggle}
           onSfxToggle={handleSfxToggle}
           onClose={() => setShowSettings(false)}
+        />
+      )}
+
+      {confirmAction === 'reset' && (
+        <ConfirmDialog
+          title="RESET GAME?"
+          message="Your current game progress will be lost."
+          confirmLabel="RESET"
+          cancelLabel="CANCEL"
+          onConfirm={executeReset}
+          onCancel={() => setConfirmAction(null)}
+        />
+      )}
+
+      {confirmAction === 'menu' && (
+        <ConfirmDialog
+          title="LEAVE GAME?"
+          message="Your current game progress will be lost."
+          confirmLabel="LEAVE"
+          cancelLabel="STAY"
+          onConfirm={executeMenu}
+          onCancel={() => setConfirmAction(null)}
         />
       )}
     </div>

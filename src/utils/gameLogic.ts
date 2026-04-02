@@ -19,6 +19,8 @@ export interface GameState {
   player2Score: number;
   gameOver: boolean;
   winner: number;
+  lastMove: string | null;
+  newlyCapturedBoxes: { row: number; col: number }[];
 }
 
 export const initializeGame = (gridSize: number): GameState => {
@@ -36,6 +38,8 @@ export const initializeGame = (gridSize: number): GameState => {
     player2Score: 0,
     gameOver: false,
     winner: 0,
+    lastMove: null,
+    newlyCapturedBoxes: [],
   };
 };
 
@@ -142,6 +146,8 @@ export const makeMove = (state: GameState, line: Line): GameState => {
     currentPlayer: nextPlayer,
     player1Score: newPlayer1Score,
     player2Score: newPlayer2Score,
+    lastMove: lineStr,
+    newlyCapturedBoxes: completedBoxes.map(b => ({ row: b.row, col: b.col })),
   };
 
   const gameOver = checkGameOver(newState);

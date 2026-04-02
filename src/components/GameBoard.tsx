@@ -6,15 +6,17 @@ import { getAIMove } from '../utils/ai';
 import PlayerAvatar from './PlayerAvatar';
 import WinScreen from './WinScreen';
 import { soundManager } from '../utils/soundManager';
+import { saveGameSession, startNewSession } from '../utils/gameSession';
 
 interface GameBoardProps {
   settings: GameSettings;
   onBackToMenu: () => void;
+  initialGameState?: GameState;
 }
 
-export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
+export default function GameBoard({ settings, onBackToMenu, initialGameState }: GameBoardProps) {
   const [gameState, setGameState] = useState<GameState>(() =>
-    initializeGame(settings.gridSize)
+    initialGameState || initializeGame(settings.gridSize)
   );
   const [hoveredLine, setHoveredLine] = useState<string | null>(null);
   const [showWinScreen, setShowWinScreen] = useState(false);
@@ -65,6 +67,10 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
     }
     prevScoresRef.current = { player1: gameState.player1Score, player2: gameState.player2Score };
   }, [gameState.player1Score, gameState.player2Score]);
+
+  useEffect(() => {
+    saveGameSession(settings, gameState);
+  }, [gameState, settings]);
 
   useEffect(() => {
     if (gameState.gameOver) return;
@@ -173,6 +179,7 @@ export default function GameBoard({ settings, onBackToMenu }: GameBoardProps) {
   };
 
   const handleReset = () => {
+    startNewSession();
     setGameState(initializeGame(settings.gridSize));
     setShowWinScreen(false);
     prevScoresRef.current = { player1: 0, player2: 0 };

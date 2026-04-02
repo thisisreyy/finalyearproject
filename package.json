@@ -9,7 +9,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
-    "experiment": "tsx experiments/runner.ts"
+    "experiment": "tsx experiments/runner.ts",
+    "experiment:quick": "tsx experiments/advancedRunner.ts quick",
+    "experiment:standard": "tsx experiments/advancedRunner.ts standard",
+    "experiment:dissertation": "tsx experiments/advancedRunner.ts dissertation"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",

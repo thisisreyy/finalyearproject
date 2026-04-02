@@ -531,28 +531,16 @@ export default function GameBoard({ settings, onBackToMenu, initialGameState }: 
           const width = horizontalSpacing - dotSize * 2;
           const height = verticalSpacing - dotSize * 2;
           const color = owner === 1 ? '#f97316' : '#06b6d4';
-          const justCaptured = isNewlyCaptured(row, col);
 
           boxes.push(
-            <g key={`box-${row}-${col}`} className={justCaptured ? 'animate-boxCapture' : 'animate-fadeIn'}>
+            <g key={`box-${row}-${col}`} className="animate-fadeIn">
               <rect x={x} y={y} width={width} height={height} fill={color} opacity={0.15} filter="blur(4px)" />
               <rect
                 x={x} y={y} width={width} height={height}
                 fill={color}
-                opacity={justCaptured ? 0.6 : 0.4}
-                style={{ filter: `drop-shadow(0 0 ${justCaptured ? '20px' : '10px'} ${color})` }}
+                opacity={0.4}
+                style={{ filter: `drop-shadow(0 0 10px ${color})` }}
               />
-              {justCaptured && (
-                <rect
-                  x={x - 2} y={y - 2} width={width + 4} height={height + 4}
-                  fill="none"
-                  stroke={color}
-                  strokeWidth={2}
-                  opacity={0.8}
-                  rx={4}
-                  style={{ filter: `drop-shadow(0 0 8px ${color})` }}
-                />
-              )}
             </g>
           );
         }

@@ -7,6 +7,7 @@ import {
   getBoxesCompletedByMove,
   createsThirdSide,
 } from './boxUtils';
+import { mctsSearch } from './mcts';
 
 export const getAllAvailableLines = (state: GameState): Line[] => {
   const availableLines: Line[] = [];
@@ -449,12 +450,12 @@ const rolloutEndgameMinimax = (
   return scoreDiff(currentState, originalPlayer);
 };
 
-const hardAI = (state: GameState): Line | null => {
+const hardAIMinimax = (state: GameState): Line | null => {
   const legal = getAllAvailableLines(state);
   if (legal.length === 0) return null;
 
   const originalPlayer = state.currentPlayer;
-  const depth = state.gridSize >= 6 ? 6 : 8;
+  const depth = 8;
 
   const scoringMoves: { move: Line; boxes: number; futureScoring: number }[] = [];
   for (const move of legal) {
@@ -504,6 +505,29 @@ const hardAI = (state: GameState): Line | null => {
   }
 
   return bestMove;
+};
+
+const hardAIMCTS = (state: GameState): Line | null => {
+  const totalBoxes = state.gridSize * state.gridSize;
+  const remainingMoves = getAllAvailableLines(state).length;
+
+  let iterations: number;
+  if (remainingMoves > totalBoxes * 1.5) {
+    iterations = 3000;
+  } else if (remainingMoves > totalBoxes * 0.5) {
+    iterations = 4000;
+  } else {
+    iterations = 5000;
+  }
+
+  return mctsSearch(state, iterations, 1.41, true);
+};
+
+const hardAI = (state: GameState): Line | null => {
+  if (state.gridSize >= 6) {
+    return hardAIMCTS(state);
+  }
+  return hardAIMinimax(state);
 };
 
 export const getAIMove = (state: GameState, difficulty: AIDifficulty): Line | null => {

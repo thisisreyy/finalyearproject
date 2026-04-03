@@ -7,6 +7,12 @@ import {
   getBoxesCompletedByMove,
   createsThirdSide,
 } from './boxUtils';
+import {
+  analyzeGame,
+  shouldDoubleDeal,
+  evaluateChainControl,
+  countOpenChains,
+} from './chainAnalysis';
 
 export const getAllAvailableLines = (state: GameState): Line[] => {
   const availableLines: Line[] = [];
@@ -449,25 +455,109 @@ const rolloutEndgameMinimax = (
   return scoreDiff(currentState, originalPlayer);
 };
 
+const evaluateMoveWithChainTheory = (
+  state: GameState,
+  move: Line,
+  originalPlayer: number,
+  depth: number
+): number => {
+  const nextState = makeMove(state, move);
+  const boxesScored = getBoxesCompletedByMove(state, move);
+
+  let score = boxesScored * 100;
+
+  if (boxesScored > 0 && nextState.currentPlayer === originalPlayer) {
+    score += 50;
+  }
+
+  const analysis = analyzeGame(nextState);
+
+  if (analysis.controlPlayer === originalPlayer) {
+    score += 30 + analysis.longChains * 10;
+  } else if (analysis.controlPlayer !== null) {
+    score -= 30 + analysis.longChains * 10;
+  }
+
+  const chainControl = evaluateChainControl(nextState, originalPlayer);
+  score += chainControl * 0.5;
+
+  const rolloutScore = rolloutEndgameMinimax(state, move, depth, originalPlayer);
+  score += rolloutScore * 2;
+
+  return score;
+};
+
+const findDoubleDealOpportunity = (state: GameState): Line | null => {
+  const legal = getAllAvailableLines(state);
+  const analysis = analyzeGame(state);
+
+  for (const chain of analysis.chains) {
+    if (chain.length >= 3 && chain.openEnds > 0) {
+      const hasThreeSided = chain.boxes.some(b => countBoxSides(state, b) === 3);
+      if (!hasThreeSided) continue;
+
+      if (shouldDoubleDeal(state, chain.length)) {
+        for (const move of legal) {
+          const adjacent = getAdjacentBoxes(state, move);
+          for (const box of chain.boxes.slice(-2)) {
+            const matches = adjacent.some(adj =>
+              adj.row === box.row && adj.col === box.col && countBoxSides(state, adj) === 3
+            );
+            if (matches) {
+              const nextState = makeMove(state, move);
+              const futureMoves = getScoringMovesInState(nextState);
+              if (futureMoves.length >= 2) {
+                return move;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return null;
+};
+
 const hardAI = (state: GameState): Line | null => {
   const legal = getAllAvailableLines(state);
   if (legal.length === 0) return null;
 
   const originalPlayer = state.currentPlayer;
-  const depth = state.gridSize >= 6 ? 6 : 8;
+  const depth = state.gridSize >= 7 ? 8 : 10;
 
-  const scoringMoves: { move: Line; boxes: number; futureScoring: number }[] = [];
+  const scoringMoves: { move: Line; boxes: number; futureScoring: number; chainContinues: boolean }[] = [];
   for (const move of legal) {
     const boxesCompleted = getBoxesCompletedByMove(state, move);
     if (boxesCompleted > 0) {
       const nextState = makeMove(state, move);
       const futureScoringMoves = getScoringMovesInState(nextState);
-      scoringMoves.push({ move, boxes: boxesCompleted, futureScoring: futureScoringMoves.length });
+      const chainContinues = futureScoringMoves.length > 0 && nextState.currentPlayer === originalPlayer;
+      scoringMoves.push({ move, boxes: boxesCompleted, futureScoring: futureScoringMoves.length, chainContinues });
     }
   }
 
   if (scoringMoves.length > 0) {
+    const { long: longChains } = countOpenChains(state);
+
+    if (longChains >= 2) {
+      const currentChain = scoringMoves.filter(m => m.chainContinues);
+      if (currentChain.length > 0) {
+        const totalInChain = currentChain.reduce((sum, m) => sum + m.futureScoring, 0);
+
+        if (totalInChain >= 2 && shouldDoubleDeal(state, totalInChain + 1)) {
+          const doubleDeal = findDoubleDealOpportunity(state);
+          if (doubleDeal) {
+            return doubleDeal;
+          }
+        }
+      }
+    }
+
     scoringMoves.sort((a, b) => {
+      if (a.chainContinues !== b.chainContinues) {
+        return a.chainContinues ? -1 : 1;
+      }
       if (b.boxes !== a.boxes) return b.boxes - a.boxes;
       return b.futureScoring - a.futureScoring;
     });
@@ -476,13 +566,14 @@ const hardAI = (state: GameState): Line | null => {
 
   const safe = getSafeMoves(state);
   if (safe.length > 0) {
-    const candidates = topKSafeMoves(state, safe, 6);
+    const numCandidates = Math.min(safe.length, state.gridSize >= 7 ? 8 : 10);
+    const candidates = topKSafeMoves(state, safe, numCandidates);
 
     let bestMove = candidates[0];
     let bestValue = -Infinity;
 
     for (const move of candidates) {
-      const value = rolloutEndgameMinimax(state, move, depth, originalPlayer);
+      const value = evaluateMoveWithChainTheory(state, move, originalPlayer, depth);
       if (value > bestValue) {
         bestValue = value;
         bestMove = move;
@@ -496,7 +587,7 @@ const hardAI = (state: GameState): Line | null => {
   let bestValue = -Infinity;
 
   for (const move of legal) {
-    const value = rolloutEndgameMinimax(state, move, depth, originalPlayer);
+    const value = evaluateMoveWithChainTheory(state, move, originalPlayer, depth);
     if (value > bestValue) {
       bestValue = value;
       bestMove = move;

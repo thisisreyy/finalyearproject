@@ -12,7 +12,8 @@
     "experiment": "tsx experiments/runner.ts",
     "experiment:quick": "tsx experiments/advancedRunner.ts quick",
     "experiment:standard": "tsx experiments/advancedRunner.ts standard",
-    "experiment:dissertation": "tsx experiments/advancedRunner.ts dissertation"
+    "experiment:dissertation": "tsx experiments/advancedRunner.ts dissertation",
+    "experiment:mcts": "tsx experiments/mctsExperiment.ts"
   },
   "dependencies": {
     "lucide-react": "^0.344.0",

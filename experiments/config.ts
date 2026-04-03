@@ -158,7 +158,7 @@ export const estimateRuntime = (config: ExperimentConfig): {
   }, 0) / numGridSizes;
 
   const hasSlowStrategies = config.strategies.some(s =>
-    ['minimax', 'alphabeta', 'mcts'].includes(s.type)
+    ['minimax', 'alphabeta'].includes(s.type)
   );
 
   const msPerMove = hasSlowStrategies ? 50 : 5;
